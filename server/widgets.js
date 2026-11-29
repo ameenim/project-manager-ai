@@ -7,7 +7,7 @@ const MAX_ADDED_PER_SCOPE = 40;
 const MAX_LAYOUTS_PER_SCOPE = 20;
 const ROW_CAP = { tasks: 3000, default: 2000 };
 
-module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawProject, stats, TODAY, P_, activeList }) {
+module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawProject, stats, TODAY, P_, activeList, loadLens, lensOf }) {
   const q = (sql, params) => store.db.query(sql, params);
   const uid = () => ctx().user.id;
   const num = (v) => (v == null ? 0 : Number(v));
@@ -23,6 +23,7 @@ module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawPro
   const dnum = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
   // f is the overview filter. With one on, every dataset keeps only the rows inside the period and status, the same rows the
   // built in widgets read, so a widget a person added follows the top filters like every other widget.
+  const LV = (P) => { const l = lensOf(P); return { manager: l.manager || '', program: l.program || '' }; };
   function datasetsFor(list, f) {
     const today = TODAY(), fOn = !!(f && (f.y || f.s));
     const out = { projects: [], tasks: [], payments: [], risks: [], deliverables: [] }, truncated = {};
@@ -33,7 +34,7 @@ module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawPro
       const st = sc ? OF.scopedStats(stats(P), sc, f) : stats(P);
       const keepItem = sc ? new Set(sc.items.map((i) => i.id)) : null;
       push('projects', {
-        project_id: P.id, name: pname, client: P.p.client || '', health: st.health, status: P.p.status || '', progress: st.progress, planned: st.planned, spi: st.spi,
+        project_id: P.id, ...LV(P), name: pname, client: P.p.client || '', health: st.health, status: P.p.status || '', progress: st.progress, planned: st.planned, spi: st.spi,
         overdue: st.overdue, pending_review: st.pendingItems + st.pendingInbox, value: P.p.value || 0, currency: P.p.currency || '',
         forecast_end: st.forecast_end || null, contract_end: P.p.end_date || null,
         slip_days: st.forecast_end && P.p.end_date ? Math.round(dnum(st.forecast_end) - dnum(P.p.end_date)) : null,
@@ -41,7 +42,7 @@ module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawPro
       });
       for (const r of (sc ? sc.rows : mm.rows)) {
         const p = r.progress || 0;
-        push('tasks', { project_id: P.id, project: pname, task_id: r.id, name: r.name, owner: r.assignee || '', start: r.start || null, finish: r.finish || null, duration: r.duration || 0, progress: p, status: p >= 100 ? 'done' : r.overdue ? 'late' : p > 0 ? 'active' : 'todo', critical: r.critical ? 'yes' : 'no', milestone: r.is_milestone ? 'yes' : 'no', days_late: r.overdue && r.finish ? Math.max(0, Math.round(dnum(today) - dnum(r.finish))) : 0 });
+        push('tasks', { project_id: P.id, ...LV(P), project: pname, task_id: r.id, name: r.name, owner: r.assignee || '', start: r.start || null, finish: r.finish || null, duration: r.duration || 0, progress: p, status: p >= 100 ? 'done' : r.overdue ? 'late' : p > 0 ? 'active' : 'todo', critical: r.critical ? 'yes' : 'no', milestone: r.is_milestone ? 'yes' : 'no', days_late: r.overdue && r.finish ? Math.max(0, Math.round(dnum(today) - dnum(r.finish))) : 0 });
       }
       for (const i of P.items) {
         if (i.status === 'ignored') continue;
@@ -50,12 +51,12 @@ module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawPro
         if (i.kind === 'milestone') {
           const amount = d.amount != null ? d.amount : (d.percent != null && P.p.value ? Math.round((P.p.value * d.percent) / 100) : null);
           const state = i.state || 'pending';
-          push('payments', { project_id: P.id, project: pname, item_id: i.id, title: i.title, due: d.due_date || null, amount, currency: P.p.currency || '', state, late: d.due_date && d.due_date < today && state === 'pending' ? 'yes' : 'no', days_late: d.due_date && d.due_date < today && state === 'pending' ? Math.round(dnum(today) - dnum(d.due_date)) : 0 });
+          push('payments', { project_id: P.id, ...LV(P), project: pname, item_id: i.id, title: i.title, due: d.due_date || null, amount, currency: P.p.currency || '', state, late: d.due_date && d.due_date < today && state === 'pending' ? 'yes' : 'no', days_late: d.due_date && d.due_date < today && state === 'pending' ? Math.round(dnum(today) - dnum(d.due_date)) : 0 });
         } else if (i.kind === 'risk') {
-          push('risks', { project_id: P.id, project: pname, item_id: i.id, title: i.title, probability: d.probability || 'Medium', impact: d.impact || 'Medium', state: i.state || 'open', score: (LEVEL[d.probability] || 2) * (LEVEL[d.impact] || 2) });
+          push('risks', { project_id: P.id, ...LV(P), project: pname, item_id: i.id, title: i.title, probability: d.probability || 'Medium', impact: d.impact || 'Medium', state: i.state || 'open', score: (LEVEL[d.probability] || 2) * (LEVEL[d.impact] || 2) });
         } else if (i.kind === 'deliverable') {
           const state = i.state === 'closed' ? 'closed' : 'open';
-          push('deliverables', { project_id: P.id, project: pname, item_id: i.id, title: i.title, due: d.due_date || null, state, late: d.due_date && d.due_date < today && state !== 'closed' ? 'yes' : 'no', days_late: d.due_date && d.due_date < today && state !== 'closed' ? Math.round(dnum(today) - dnum(d.due_date)) : 0 });
+          push('deliverables', { project_id: P.id, ...LV(P), project: pname, item_id: i.id, title: i.title, due: d.due_date || null, state, late: d.due_date && d.due_date < today && state !== 'closed' ? 'yes' : 'no', days_late: d.due_date && d.due_date < today && state !== 'closed' ? Math.round(dnum(today) - dnum(d.due_date)) : 0 });
         }
       }
     }
@@ -132,12 +133,14 @@ module.exports = function createWidgets({ OF, on, ctx, err, store, WS, S, rawPro
   async function extras(scope, list, f) {
     const widgets = await installedFor(uid(), scope);
     if (!widgets.length) return {};
+    await loadLens(list.map((P) => P.id));
     const { today, datasets, truncated } = datasetsFor(list, f);
     return { widgets, datasets, datasets_today: today, datasets_truncated: truncated };
   }
 
   on('GET', '/api/widgets/datasets', async (m, query) => {
     const list = query.project_id ? [P_(Number(query.project_id))] : activeList();
+    await loadLens(list.map((P) => P.id));
     return { scope: query.project_id ? 'project' : 'portfolio', ...datasetsFor(list) };
   });
 

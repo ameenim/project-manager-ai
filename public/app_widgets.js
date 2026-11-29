@@ -317,7 +317,7 @@
 
   // ---------------- built in widgets ----------------
   const BUILTIN_GROUP = {
-    kpi: 'overview', health: 'overview', portfolio: 'overview', activity: 'overview', pkpi: 'overview', pdecide: 'overview', pactivity: 'overview', pstatus: 'overview',
+    kpi: 'overview', by_manager: 'overview', by_program: 'overview', health: 'overview', portfolio: 'overview', activity: 'overview', pkpi: 'overview', pdecide: 'overview', pactivity: 'overview', pstatus: 'overview',
     radar: 'risk', pradar: 'risk',
     schedule: 'schedule', progress: 'schedule', overdue: 'schedule', pphases: 'schedule', pscurve: 'schedule', pcritical: 'schedule',
     deliverables: 'delivery', pdeliv: 'delivery',
@@ -327,7 +327,7 @@
   function builtins(scope) {
     const defs = scope === 'project' ? { ...(PM.pdash ? PM.pdash.widgets : {}), ...(PM.trends ? PM.trends.wrapped('project') : {}) } : PM.dash.h.WIDGETS;
     const order = scope === 'project' ? (PM.pdash ? PM.pdash.order : []).concat(PM.trends ? PM.trends.ids('project') : []) : PM.dash.main.order;
-    return order.filter((id) => defs[id]).map((id) => {
+    return order.filter((id) => defs[id] && (!defs[id].only || defs[id].only())).map((id) => {
       const dk = 'wd_' + id, desc = t(dk);
       return { kind: 'builtin', id, scope, def: defs[id], group: id.startsWith('tr_') ? 'trends' : BUILTIN_GROUP[id] || 'other', title: t(defs[id].title), desc: desc === dk ? tx('wd_trends', null, '') : desc };
     });

@@ -919,6 +919,22 @@ module.exports = function createApi(store, auth, connectors, ops) {
     };
   }
 
+  // ---------- who runs each project ----------
+  // The project manager (the first person with the manager role on the project) and the program a project sits in, for the overview
+  // filters, the cards and the widget data. Loaded once per request, a project already loaded is not asked for again.
+  async function loadLens(ids) {
+    const have = DB.lens || (DB.lens = new Map());
+    const need = [...new Set((ids || []).map(Number))].filter((id) => id && !have.has(id));
+    if (!need.length) return have;
+    const rows = (await store.db.query("SELECT p.id, p.parent_id, n.name AS program, (SELECT m.user_id FROM project_members m WHERE m.project_id = p.id AND m.role = 'manager' ORDER BY m.added_at, m.user_id LIMIT 1) AS manager_id FROM projects p LEFT JOIN structure_nodes n ON n.id = p.parent_id WHERE p.id = ANY($1::bigint[])", [need])).rows;
+    const uids = [...new Set(rows.map((r) => r.manager_id).filter(Boolean))];
+    const names = new Map(uids.length ? (await store.db.query('SELECT id, name FROM users WHERE id = ANY($1::bigint[])', [uids])).rows.map((u) => [Number(u.id), u.name]) : []);
+    for (const id of need) have.set(id, {});
+    for (const r of rows) have.set(Number(r.id), { manager_id: r.manager_id ? Number(r.manager_id) : null, manager: r.manager_id ? names.get(Number(r.manager_id)) || '' : '', program_id: r.parent_id ? Number(r.parent_id) : null, program: r.program || '' });
+    return have;
+  }
+  const lensOf = (P) => (DB.lens && DB.lens.get(Number(P.id))) || {};
+
   // ---------- dashboard ----------
   // f holds the overview filters (see overview_filter.js). Without any filter the answer is the whole portfolio, as it always was.
   // Project level numbers (health, progress, SPI) always describe the whole project. The period and the status narrow the rows
@@ -933,13 +949,16 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const entries = all.map((P) => ({ P, st: stats(P) }));
     for (const { P, st } of entries) {
       if (!OF.projectPasses(P, st, f)) continue;
+      const lv = lensOf(P);
+      if (f.pm && !f.pm.includes(lv.manager_id)) continue;
+      if (f.pg && !f.pg.includes(lv.program_id)) continue;
       const mm = S.progressMetrics(P.tasks, rawProject(P), TODAY()); // once per project, the radar and the late list read the same rows
       const sc = OF.scope(P, f, mm.rows, TODAY());
       if (!OF.includeProject(P, st, f, sc)) continue;
       kept.push(P);
       const ss = OF.scopedStats(st, sc, f); // the figures inside the picked period and status
       pendingInbox += ss.pendingInbox; pendingItems += ss.pendingItems;
-      cards.push({ ...clone(P.p), stats: ss });
+      cards.push({ ...clone(P.p), stats: ss, manager: lv.manager || '', manager_id: lv.manager_id || null, program: lv.program || '', program_id: lv.program_id || null });
       scs.set(P.id, sc);
       // with a period or status on, the value tile adds up the payments inside it instead of the whole contract
       if (scoped) for (const m of sc.items) if (m.kind === 'milestone') { const dd = m.data || {}, amt = dd.amount ?? (dd.percent != null && P.p.value ? Math.round((P.p.value * dd.percent) / 100) : 0); if (amt) inView[P.p.currency] = (inView[P.p.currency] || 0) + amt; }
@@ -965,7 +984,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
     return {
       today: TODAY(), radar: win.__Radar.buildRadar(radarEntries, TODAY()), analytics: (() => { const A = win.__Analytics.buildAnalytics(radarEntries, TODAY()); OF.fitTimeline(A.timeline, f, scs); return A; })(), projects: cards, payments: shown.slice(0, 10), overdue: overdue.slice(0, 12), overdueTotal: overdue.length, payments_all: payments.slice(0, 500), overdue_all: overdue.slice(0, 500), activity: activity.slice(0, 12), pendingInbox, pendingItems, totalValue: scoped ? inView : totalValue, valueScoped: scoped, unassigned: 0,
       counts: { active: kept.filter((p) => p.p.status === 'active').length, red: cards.filter((c) => c.stats.health === 'red').length, amber: cards.filter((c) => c.stats.health === 'amber').length, green: cards.filter((c) => c.stats.health === 'green').length },
-      filters: f, filter_options: OF.options(entries), kept,
+      filters: f, filter_options: OF.options(entries, DB.lens), kept,
     };
   }
 
@@ -1217,22 +1236,25 @@ module.exports = function createApi(store, auth, connectors, ops) {
   // the widget marketplace. The overviews also carry the custom widgets the person added and the data those read.
   const OF = require('./overview_filter')({ err, TODAY });
   const OR = require('./overview_rows')({ OF, S, rawProject, TODAY });
-  const WIDGETS = require('./widgets')({ OF, on, ctx, err, store, WS: win.__WidgetSpec, S, rawProject, stats, TODAY, P_, activeList });
+  const WIDGETS = require('./widgets')({ OF, on, ctx, err, store, WS: win.__WidgetSpec, S, rawProject, stats, TODAY, P_, activeList, loadLens, lensOf });
   on('GET', '/api/dashboard', async (m, q) => {
+    await loadLens(DB.order);
     const f = OF.parse(q), { kept, ...d } = dashboard(f);
     return { ...d, trends: await trendsFor(kept, 30, OF.range(f)), ...(await WIDGETS.extras('portfolio', kept, f)) };
   });
   // The row level data behind the overview, for the Excel report. It reads the same filters as the screen.
   on('GET', '/api/dashboard/report-data', async (m, q) => {
+    await loadLens(DB.order);
     const f = OF.parse(q), { kept } = dashboard(f);
     const names = new Map(activeList().map((P) => [P.id, P.p.name]));
+    for (const P of activeList()) { const l = lensOf(P); if (l.manager_id) names.set('u' + l.manager_id, l.manager); if (l.program_id) names.set('g' + l.program_id, l.program); }
     return { scope: 'portfolio', filters: f, filter_text: OF.describe(f, names).join(', '), ...OR.build(kept.map((P) => ({ P, st: stats(P) })), f) };
   });
   // one project's dashboard: radar, schedule and critical path, deliverables, payments and cash flow
   on('GET', '/api/projects/(\\d+)/dashboard', async (mm, q) => {
     const P = P_(mm[1]), raw = rawProject(P), st = stats(P);
     // a project overview reads the period and the status. The portfolio filters (project, client, currency, health) have no meaning here.
-    const f = OF.parse(q); delete f.p; delete f.c; delete f.cur; delete f.h;
+    const f = OF.parse(q); delete f.p; delete f.c; delete f.cur; delete f.h; delete f.pm; delete f.pg;
     const sched = S.schedule(P.tasks, raw), today = TODAY(), range = OF.range(f);
     const sc = OF.scope(P, f, S.progressMetrics(P.tasks, raw, today).rows, today);
     const all = P.items.map((i) => ({ ...i, data: i.data || {} }));

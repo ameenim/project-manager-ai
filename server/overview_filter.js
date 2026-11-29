@@ -43,12 +43,19 @@ module.exports = function createOverviewFilter({ err, TODAY }) {
       if (!ids.length || ids.length > 200) throw err(400, 'The project filter is not valid');
       f.p = [...new Set(ids)];
     }
+    // pm: project managers (user ids), pg: programs (structure ids). They matter once an organization role sees more than one of each.
+    for (const [k, what] of [['pm', 'project manager'], ['pg', 'program']]) {
+      if (q[k] == null || q[k] === '') continue;
+      const ids = String(q[k]).split(',').map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0);
+      if (!ids.length || ids.length > 200) throw err(400, `The ${what} filter is not valid`);
+      f[k] = [...new Set(ids)];
+    }
     if (q.c != null && String(q.c).trim()) f.c = String(q.c).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
     return f;
   }
   const hasPeriod = (f) => !!(f && f.y);
-  const hasProject = (f) => !!(f && (f.p || f.c || f.cur || f.h));
-  const active = (f) => !!(f && (f.y || f.s || f.p || f.c || f.cur || f.h));
+  const hasProject = (f) => !!(f && (f.p || f.c || f.cur || f.h || f.pm || f.pg));
+  const active = (f) => !!(f && (f.y || f.s || f.p || f.c || f.cur || f.h || f.pm || f.pg));
   const range = (f) => {
     if (!f || !f.y) return null;
     let a = 1, b = 12;
@@ -66,6 +73,8 @@ module.exports = function createOverviewFilter({ err, TODAY }) {
     if (f.h) out.push(`Health: ${HEALTH_LABEL[f.h]}`);
     if (f.cur) out.push(`Currency: ${f.cur}`);
     if (f.c) out.push(`Client: ${f.c}`);
+    if (f.pm) out.push(`Project manager: ${f.pm.map((id) => (names && names.get('u' + id)) || `#${id}`).join(', ')}`);
+    if (f.pg) out.push(`Program: ${f.pg.map((id) => (names && names.get('g' + id)) || `#${id}`).join(', ')}`);
     if (f.p) out.push(`Project: ${f.p.map((id) => (names && names.get(id)) || `#${id}`).join(', ')}`);
     return out;
   }
@@ -163,7 +172,7 @@ module.exports = function createOverviewFilter({ err, TODAY }) {
 
   // ---------- choices for the filter bar ----------
   // Built from every live project, never from the filtered view, so a choice never disappears after it is picked.
-  function options(entries) {
+  function options(entries, lens) {
     const years = new Set([Number(TODAY().slice(0, 4))]), clients = new Set(), currencies = new Set(), projects = [];
     const addYear = (v) => { const y = Number(String(v || '').slice(0, 4)); if (y >= 2000 && y <= 2100) years.add(y); };
     for (const { P, st } of entries) {
@@ -174,7 +183,11 @@ module.exports = function createOverviewFilter({ err, TODAY }) {
       for (const i of P.items) { const d = i.data || {}; if ((i.kind === 'milestone' || i.kind === 'deliverable') && d.due_date) addYear(d.due_date); }
     }
     const by = (a, b) => String(a).localeCompare(String(b));
-    return { years: [...years].sort((a, b) => a - b), clients: [...clients].sort(by), currencies: [...currencies].sort(by), projects: projects.sort((a, b) => by(a.name, b.name)) };
+    // the project managers and programs behind the projects in view, for the organization roles
+    const managers = new Map(), programs = new Map();
+    for (const { P } of entries) { const l = (lens && lens.get(Number(P.id))) || {}; if (l.manager_id) managers.set(l.manager_id, l.manager); if (l.program_id) programs.set(l.program_id, l.program); }
+    const list = (m) => [...m].map(([id, name]) => ({ id, name })).sort((a, b) => by(a.name, b.name));
+    return { years: [...years].sort((a, b) => a - b), clients: [...clients].sort(by), currencies: [...currencies].sort(by), projects: projects.sort((a, b) => by(a.name, b.name)), managers: list(managers), programs: list(programs) };
   }
 
   return { parse, active, hasPeriod, hasProject, range, describe, inRange, overlaps, taskStatus, payStatus, delStatus, riskStatus, projectPasses, scope, scopedStats, fitTimeline, includeProject, scheduleFor, options, STATUSES, HEALTH, STATUS_LABEL, HEALTH_LABEL };

@@ -50,24 +50,29 @@
       f('status', T.text), f('progress', T.number, { unit: 'percent' }), f('planned', T.number, { unit: 'percent' }), f('spi', T.number),
       f('overdue', T.number), f('pending_review', T.number), f('value', T.number, { money: true }), f('currency', T.text),
       f('forecast_end', T.date), f('contract_end', T.date), f('slip_days', T.number), f('days_left', T.number),
+      f('manager', T.text), f('program', T.text),
     ],
     tasks: [
       f('project', T.text), f('name', T.text), f('owner', T.text), f('start', T.date), f('finish', T.date), f('duration', T.number),
       f('progress', T.number, { unit: 'percent' }),
       f('status', T.enum, { values: { done: 'ok', active: 'c1', todo: 'idle', late: 'bad' } }),
       f('critical', T.enum, { values: { yes: 'c1', no: null } }), f('milestone', T.enum, { values: { yes: 'c1', no: null } }), f('days_late', T.number),
+      f('manager', T.text), f('program', T.text),
     ],
     payments: [
       f('project', T.text), f('title', T.text), f('due', T.date), f('amount', T.number, { money: true }), f('currency', T.text),
       f('state', T.enum, { values: { paid: 'ok', invoiced: 'c1', pending: 'idle' } }), f('late', T.enum, { values: { yes: 'bad', no: 'ok' } }), f('days_late', T.number),
+      f('manager', T.text), f('program', T.text),
     ],
     risks: [
       f('project', T.text), f('title', T.text), f('probability', T.enum, { values: level }), f('impact', T.enum, { values: level }),
       f('state', T.enum, { values: { open: 'bad', mitigated: 'ok', transferred: 'idle', closed: 'ok' } }), f('score', T.number),
+      f('manager', T.text), f('program', T.text),
     ],
     deliverables: [
       f('project', T.text), f('title', T.text), f('due', T.date), f('state', T.enum, { values: { open: 'idle', closed: 'ok' } }),
       f('late', T.enum, { values: { yes: 'bad', no: 'ok' } }), f('days_late', T.number),
+      f('manager', T.text), f('program', T.text),
     ],
   };
   const fieldOf = (ds, name) => (DATASETS[ds] || []).find((x) => x.name === name) || null;

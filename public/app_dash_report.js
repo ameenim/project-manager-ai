@@ -56,6 +56,8 @@
     if (f.h) L.push(t('health_' + f.h));
     if (f.cur) L.push(f.cur);
     if (f.c) L.push(f.c);
+    if (f.pm && f.pm.length) L.push(t('gf_manager') + ' ' + f.pm.length);
+    if (f.pg && f.pg.length) L.push(t('gf_program') + ' ' + f.pg.length);
     if (f.p && f.p.length) L.push(t('gf_n_projects', { n: f.p.length }));
     return L.join(', ');
   }

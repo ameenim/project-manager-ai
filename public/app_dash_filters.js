@@ -6,13 +6,15 @@
   const { esc, t, icon, $, $$ } = PM;
   const K = 'pm_gf';
   const read = () => { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch { return {}; } };
-  const get = (key) => { const f = read()[key] || {}; return { y: f.y || '', q: f.q || '', m: f.m || '', s: f.s || '', h: f.h || '', cur: f.cur || '', c: f.c || '', p: Array.isArray(f.p) ? f.p.map(Number) : [] }; };
+  const get = (key) => { const f = read()[key] || {}; return { y: f.y || '', q: f.q || '', m: f.m || '', s: f.s || '', h: f.h || '', cur: f.cur || '', c: f.c || '', p: Array.isArray(f.p) ? f.p.map(Number) : [], pm: Array.isArray(f.pm) ? f.pm.map(Number) : [], pg: Array.isArray(f.pg) ? f.pg.map(Number) : [] }; };
   const put = (key, f) => { try { const a = read(); a[key] = f; localStorage.setItem(K, JSON.stringify(a)); } catch { /* private mode */ } };
-  const isOn = (f) => !!(f.y || f.q || f.m || f.s || f.h || f.cur || f.c || (f.p && f.p.length));
+  const isOn = (f) => !!(f.y || f.q || f.m || f.s || f.h || f.cur || f.c || (f.p && f.p.length) || (f.pm && f.pm.length) || (f.pg && f.pg.length));
   function query(key) {
     const f = get(key), p = new URLSearchParams();
     for (const k of ['y', 'q', 'm', 's', 'h', 'cur', 'c']) if (f[k]) p.set(k, f[k]);
     if (f.p.length) p.set('p', f.p.join(','));
+    if (f.pm.length) p.set('pm', f.pm.join(','));
+    if (f.pg.length) p.set('pg', f.pg.join(','));
     const s = p.toString();
     return s ? '?' + s : '';
   }
@@ -33,7 +35,7 @@
   const OK = 'pm_gf_open';
   const isOpen = (key) => { try { const v = (JSON.parse(localStorage.getItem(OK) || '{}') || {})[key]; if (typeof v === 'boolean') return v; } catch { /* private mode */ } return !(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 700px)').matches); };
   const setOpen = (key, v) => { try { const a = JSON.parse(localStorage.getItem(OK) || '{}') || {}; a[key] = !!v; localStorage.setItem(OK, JSON.stringify(a)); } catch { /* private mode */ } };
-  const count = (f) => ['y', 'q', 'm', 's', 'h', 'cur', 'c'].filter((k) => f[k]).length + (f.p && f.p.length ? 1 : 0);
+  const count = (f) => ['y', 'q', 'm', 's', 'h', 'cur', 'c'].filter((k) => f[k]).length + (f.p && f.p.length ? 1 : 0) + (f.pm && f.pm.length ? 1 : 0) + (f.pg && f.pg.length ? 1 : 0);
   const monthName = (m) => new Date(2024, m - 1, 1).toLocaleDateString(PM.state.lang === 'ar' ? 'ar-AE' : 'en-US', { month: 'long' });
 
   // One short label for every filter that is on, so a hidden panel still says what the page is showing.
@@ -47,6 +49,9 @@
     if (f.h) out.push({ k: 'h', label: t('health_' + f.h) });
     if (f.cur) out.push({ k: 'cur', label: f.cur });
     if (f.c) out.push({ k: 'c', label: f.c });
+    const opn = (d && d.filter_options) || {};
+    if (f.pm.length) out.push({ k: 'pm', label: f.pm.length === 1 ? ((opn.managers || []).find((x) => x.id === f.pm[0]) || {}).name || t('gf_manager') : t('gf_n_managers', { n: f.pm.length }) });
+    if (f.pg.length) out.push({ k: 'pg', label: f.pg.length === 1 ? ((opn.programs || []).find((x) => x.id === f.pg[0]) || {}).name || t('gf_program') : t('gf_n_programs', { n: f.pg.length }) });
     if (f.p.length) out.push({ k: 'p', label: f.p.length === 1 && names[f.p[0]] ? names[f.p[0]] : t('gf_n_projects', { n: f.p.length }) });
     return out;
   }
@@ -70,6 +75,8 @@
         ${sel('gfS', t('wfl_status'), t('wfl_all_status'), ['done', 'active', 'todo', 'late'].map((s) => [s, t('gf_s_' + s)]), f.s)}
         ${portfolio ? sel('gfH', t('gf_health'), t('gf_all_health'), [['green', t('health_green')], ['amber', t('health_amber')], ['red', t('health_red')]], f.h) : ''}
         ${portfolio ? sel('gfCur', t('gf_currency'), t('gf_all_currency'), op.currencies.map((c) => [c, c]), f.cur) : ''}
+        ${portfolio && (op.managers || []).length > 1 ? sel('gfPm', t('gf_manager'), t('gf_all_managers'), op.managers.map((m) => [m.id, m.name]), f.pm[0]) : ''}
+        ${portfolio && (op.programs || []).length > 0 ? sel('gfPg', t('gf_program'), t('gf_all_programs'), op.programs.map((m) => [m.id, m.name]), f.pg[0]) : ''}
         ${portfolio ? sel('gfC', t('gf_client'), t('gf_all_clients'), op.clients.map((c) => [c, c]), f.c) : ''}
         ${portfolio ? `<div class="gf-f"><span class="small muted">${esc(t('gf_projects'))}</span><div class="dd" id="gfP"><button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="${open}">${esc(pl)}${icon('chev_d')}</button><div class="dd-pop" ${open ? '' : 'hidden'}>${op.projects.map((p) => `<label class="dd-opt"><input type="checkbox" data-p="${p.id}" ${picked.has(p.id) ? 'checked' : ''}><span class="grow">${esc(p.name)}</span></label>`).join('')}</div></div></div>` : ''}
         <button type="button" class="btn sm ghost" id="gfClear" ${isOn(f) ? '' : 'hidden'}>${icon('x')}${esc(t('gf_clear'))}</button>
@@ -87,18 +94,20 @@
     el.addEventListener('change', (e) => {
       const x = e.target;
       const map = { gfY: 'y', gfQ: 'q', gfM: 'm', gfS: 's', gfH: 'h', gfCur: 'cur', gfC: 'c' };
-      if (map[x.id]) set({ [map[x.id]]: x.value });
+      if (x.id === 'gfPm') set({ pm: x.value ? [Number(x.value)] : [] });
+      else if (x.id === 'gfPg') set({ pg: x.value ? [Number(x.value)] : [] });
+      else if (map[x.id]) set({ [map[x.id]]: x.value });
       else if (x.dataset && x.dataset.p) set({ p: $$('#gfP input:checked', el).map((i) => Number(i.dataset.p)) });
     });
     el.addEventListener('click', (e) => {
       if (e.target.closest('#gfWarnX')) { warn = ''; draw(); return; }
-      if (e.target.closest('#gfClear')) { set({ y: '', q: '', m: '', s: '', h: '', cur: '', c: '', p: [] }); return; }
+      if (e.target.closest('#gfClear')) { set({ y: '', q: '', m: '', s: '', h: '', cur: '', c: '', p: [], pm: [], pg: [] }); return; }
       const b = e.target.closest('#gfP .dd-btn');
       if (b) { open = !open; $('#gfP .dd-pop', el).hidden = !open; b.setAttribute('aria-expanded', String(open)); }
     });
     document.addEventListener('click', (e) => { if (!el.isConnected) return; if (open && !e.target.closest('#gfP')) { open = false; const p = $('#gfP .dd-pop', el); if (p) p.hidden = true; const b = $('#gfP .dd-btn', el); if (b) b.setAttribute('aria-expanded', 'false'); } });
     draw();
-    const blank = { y: '', q: '', m: '', s: '', h: '', cur: '', c: '', p: [] };
+    const blank = { y: '', q: '', m: '', s: '', h: '', cur: '', c: '', p: [], pm: [], pg: [] };
     return { warn(msg) { warn = msg || ''; draw(); }, patch(p) { set(p); }, clear() { set(blank); }, update(nd) { d = nd; note(); const c = $('#gfClear', el); if (c) c.hidden = !isOn(get(key)); } };
   }
 

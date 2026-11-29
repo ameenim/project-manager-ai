@@ -141,6 +141,24 @@
   // tiles for the report: label, plain value, hint and a status tone the exports understand
   const kpiList = (tiles) => tiles.map((x) => ({ label: t(x.k), value: String(x.v == null ? '' : x.v).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&'), hint: String(x.sub || ''), tone: x.tone === 'good' ? 'ok' : x.tone === 'warn' ? 'warn' : x.tone === 'bad' ? 'bad' : 'info' }));
 
+  // organization roles that read the work of other people
+  const orgLevel = (only) => { const R = (S.status && S.status.org_roles) || []; return R.some((r) => (only || ['pmo_director', 'program_manager', 'viewer']).includes(r)); };
+  // projects grouped by the project manager or the program, from the cards of the overview
+  function groupTable(body, d, field, head, none) {
+    const g = new Map();
+    for (const p of d.projects) {
+      const k = p[field] || '';
+      const o = g.get(k) || { name: k || none, n: 0, prog: 0, risk: 0, late: 0, review: 0 };
+      o.n++; o.prog += p.stats.progress || 0; if (p.stats.health === 'red') o.risk++; o.late += p.stats.overdue || 0; o.review += (p.stats.pendingItems || 0) + (p.stats.pendingInbox || 0);
+      g.set(k, o);
+    }
+    const rows = [...g.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    if (!rows.length) { body.innerHTML = empty(); return { csv: () => [] }; }
+    const cell = (v, cls) => `<td class="${cls || ''}">${v}</td>`;
+    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>${esc(head)}</th><th>${esc(t('gm_projects'))}</th><th>${esc(t('gm_avg'))}</th><th>${esc(t('gm_risk'))}</th><th>${esc(t('gm_late'))}</th><th>${esc(t('gm_review'))}</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(o.name)}</td>${cell(o.n)}${cell(Math.round(o.prog / o.n) + '%')}${cell(o.risk, o.risk ? 'bad' : '')}${cell(o.late, o.late ? 'bad' : '')}${cell(o.review)}</tr>`).join('')}</tbody></table></div>`;
+    return { csv: () => [[head, t('gm_projects'), t('gm_avg'), t('gm_risk'), t('gm_late'), t('gm_review')], ...rows.map((o) => [o.name, o.n, Math.round(o.prog / o.n), o.risk, o.late, o.review])] };
+  }
+
   const WIDGETS = {
     kpi: {
       size: 'l', title: 'w_kpi',
@@ -289,6 +307,16 @@
       },
     },
 
+    // The organization view: one row per project manager or program, for a PMO Director, Program Manager or Viewer.
+    by_manager: {
+      size: 'l', title: 'w_by_manager', only: () => orgLevel(),
+      render(body, d) { return groupTable(body, d, 'manager', t('gf_manager'), t('gm_none')); },
+    },
+    by_program: {
+      size: 'l', title: 'w_by_program', only: () => orgLevel(['pmo_director', 'viewer']),
+      render(body, d) { return groupTable(body, d, 'program', t('gf_program'), t('gm_nopg')); },
+    },
+
     portfolio: {
       size: 'l', title: 'portfolio',
       render(body, d) {
@@ -383,7 +411,7 @@
   };
 
   const planned = (p) => (p.planned != null ? `· ${t('planned')} ${p.planned}%` : '');
-  const DEFAULT_ORDER = ['kpi', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
+  const DEFAULT_ORDER = ['kpi', 'by_manager', 'by_program', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
   const SIZES = ['s', 'm', 'l'];
   // A built in widget names its title with a translation key. A custom widget carries its own text (label), so a title
   // someone typed can never be mistaken for a key.
@@ -398,9 +426,11 @@
   function loadLayout(cfg) {
     const F = fullLayout();
     const L = cfg.key ? F[cfg.key] || {} : F;
-    const order = (L.order || []).filter((id) => cfg.widgets[id]);
-    for (const id of cfg.order) if (!order.includes(id)) order.push(id);
-    return { order, hidden: (L.hidden || []).filter((id) => cfg.widgets[id]), size: L.size || {}, cur: F.cur };
+    // a widget with an only() rule is offered just to the roles it makes sense for
+    const avail = (id) => !!cfg.widgets[id] && (!cfg.widgets[id].only || cfg.widgets[id].only());
+    const order = (L.order || []).filter(avail);
+    for (const id of cfg.order) if (!order.includes(id) && avail(id)) order.push(id);
+    return { order, hidden: (L.hidden || []).filter(avail), size: L.size || {}, cur: F.cur };
   }
   let saveTimer = null;
   function saveLayout(L, cfg) {
@@ -954,7 +984,7 @@
         if (!flt) return;
         if (e.target.closest('[data-clear]')) { flt.clear(); return; }
         const c = e.target.closest('.gf-chip'); if (!c) return;
-        flt.patch(c.dataset.k === 'p' ? { p: [] } : { [c.dataset.k]: '' });
+        flt.patch(['p', 'pm', 'pg'].includes(c.dataset.k) ? { [c.dataset.k]: [] } : { [c.dataset.k]: '' });
       });
     }
     if (cfg.filters && PM.dashFilters && $('#dwFlt', host)) {
