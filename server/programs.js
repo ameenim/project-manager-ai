@@ -107,7 +107,13 @@ class Programs {
     await this.orgs.need();
     const g = await this.grants(userId, wid);
     if (!g.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x.role))) throw err(403, 'You do not have permission to do this in this organization');
-    const rows = (await this.q("SELECT id, parent_id, data->'p'->>'name' AS name FROM projects WHERE workspace_id = $1 ORDER BY id", [wid])).rows;
+    let rows = (await this.q("SELECT id, parent_id, data->'p'->>'name' AS name FROM projects WHERE workspace_id = $1 ORDER BY id", [wid])).rows;
+    // a Program Manager sees only the projects of the programs they run
+    if (!g.some((x) => ['admin', 'pmo_director'].includes(x.role))) {
+      const progs = new Set(g.filter((x) => x.scope_type === 'program').map((x) => x.scope_id));
+      const under = new Set(); for (const pt of g.filter((x) => x.scope_type === 'portfolio')) for (const n of (await this.q("SELECT id FROM structure_nodes WHERE workspace_id = $1 AND kind = 'program' AND parent_id = $2", [wid, pt.scope_id])).rows) under.add(Number(n.id));
+      rows = rows.filter((r) => r.parent_id != null && (progs.has(Number(r.parent_id)) || under.has(Number(r.parent_id))));
+    }
     return rows.map((r) => ({ id: Number(r.id), name: r.name, program_id: r.parent_id == null ? null : Number(r.parent_id) }));
   }
   // Totals for a set of rollup rows. Health, progress and the schedule index describe the active projects only.

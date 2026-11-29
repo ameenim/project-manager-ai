@@ -1082,7 +1082,15 @@ module.exports = function createApi(store, auth, connectors, ops) {
     for (const k of KINDS) out[k] = { connected: !!CONN[k], label: CONN[k], managed: false, configured: connectors.configured(k), setup: connectors.configured(k) ? null : connectors.setupInfo(k, ctx().origin), sites: (meta[k] && meta[k].sites) || [], site_id: (meta[k] && meta[k].site_id) || null, token_ok: k === 'jira' };
     return out;
   };
-  on('GET', '/api/me', async () => ({ user: DB.user, status: { org: !!(ops.orgs && await ops.orgs.enabled()), jira: !!CONN.jira, graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
+  // The organization roles of the person decide which menu entries make sense. A Project Manager inside an organization has no
+  // organization screen, a person with no organization keeps the entry as the way to create one.
+  async function orgMenu(userId) {
+    const on = !!(ops.orgs && await ops.orgs.enabled());
+    if (!on) return { org: false, org_roles: [] };
+    const roles = [...new Set((await ops.orgs.membershipsOf(userId)).flatMap((o) => o.roles.map((r) => r.role)))];
+    return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles };
+  }
+  on('GET', '/api/me', async () => ({ user: DB.user, status: { ...(await orgMenu(UID())), jira: !!CONN.jira, graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
   // ---------- plan, tokens and invoices (the person's own view of their subscription) ----------
   const DAYMS2 = 86400000;
   async function billingView() {
@@ -2335,7 +2343,7 @@ Rules:
   on('GET', '/api/orgs/(\\d+)/members', async (m) => O().members(UID(), m[1]));
   on('POST', '/api/orgs/(\\d+)/invites', async (m, q, b) => O().invite(UID(), m[1], b && b.email, b && b.role, b && b.program_id, b && b.portfolio_id));
   on('DELETE', '/api/orgs/(\\d+)/invites/(\\d+)', async (m) => { await O().revoke(UID(), m[1], m[2]); return { ok: true }; });
-  on('PUT', '/api/orgs/(\\d+)/members/(\\d+)', async (m, q, b) => { await O().changeRole(UID(), m[1], Number(m[2]), b && b.role); return O().members(UID(), m[1]); });
+  on('PUT', '/api/orgs/(\\d+)/members/(\\d+)', async (m, q, b) => { await O().changeRole(UID(), m[1], Number(m[2]), b && b.role, b && b.program_id); return O().members(UID(), m[1]); });
   on('DELETE', '/api/orgs/(\\d+)/members/(\\d+)', async (m) => O().remove(UID(), m[1], Number(m[2])));
   on('GET', '/api/orgs/(\\d+)/handovers', async (m) => ({ handovers: await O().queue(UID(), m[1]) }));
   on('POST', '/api/orgs/(\\d+)/handovers/(\\d+)/transfer', async (m, q, b) => O().transfer(UID(), m[1], m[2], b && b.user_id));

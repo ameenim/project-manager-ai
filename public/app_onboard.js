@@ -17,7 +17,7 @@
 
   // ---------- text ----------
   Object.assign(PM.I18N.en, {
-    nav_billing: 'Billing and plan', u_m: 'M', u_k: 'K',
+    nav_billing: 'Billing and plan', nav_org: 'Organization', u_m: 'M', u_k: 'K',
     ob_title: 'Set up your account', ob_s_welcome: 'Welcome', ob_s_details: 'Your details', ob_s_tools: 'Connect tools',
     ob_welcome_h: 'Welcome to Project Manager AI', ob_welcome_p: 'Three quick steps and you are ready to run your first project. This takes about two minutes.',
     ob_trial_h: '15 days free', ob_trial_p: 'Your trial includes the full product and 10 million tokens. No card needed to start.',
@@ -59,7 +59,7 @@
     bl_demo_h: 'Demo controls', bl_demo_p: 'Preview each state of the plan bar. These controls are not part of the live product.', bl_demo_days: 'Days left', bl_demo_tokens: 'Tokens used', bl_demo_reset: 'Start a new trial', bl_sub_cta: 'Subscribe now', bl_acc_view: 'View billing',
   });
   Object.assign(PM.I18N.ar, {
-    nav_billing: 'الفوترة والباقة', u_m: ' م', u_k: ' ألف',
+    nav_billing: 'الفوترة والباقة', nav_org: 'المؤسسة', u_m: ' م', u_k: ' ألف',
     ob_title: 'إعداد حسابك', ob_s_welcome: 'مرحبا', ob_s_details: 'بياناتك', ob_s_tools: 'ربط الأدوات',
     ob_welcome_h: 'مرحبا بك في مدير المشاريع الذكي', ob_welcome_p: 'ثلاث خطوات سريعة وتصبح جاهزا لإدارة أول مشروع. تستغرق نحو دقيقتين.',
     ob_trial_h: '15 يوما مجانا', ob_trial_p: 'تشمل التجربة المنتج كاملا و10 ملايين رمز. لا حاجة إلى بطاقة للبدء.',

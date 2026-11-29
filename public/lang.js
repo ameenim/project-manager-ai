@@ -136,6 +136,7 @@
     'This page is the front door to the demo workspace. Your details are not sent anywhere from here.': 'هذه الصفحة مدخل إلى مساحة العمل التجريبية. لا تُرسل بياناتك إلى أي جهة من هنا.',
     'Enter your name.': 'أدخل اسمك.', 'Enter a valid email address, for example name@company.com.': 'أدخل بريدًا إلكترونيًا صالحًا، مثل name@company.com.',
     'Use at least 8 characters.': 'استخدم 8 أحرف على الأقل.',
+    'Enter your password.': 'أدخل كلمة المرور.',
     'Email or password is not correct.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     'No account found for this email. Create an account first.': 'لا يوجد حساب بهذا البريد الإلكتروني. أنشئ حسابًا أولًا.',
     'An account with this email already exists. Sign in instead.': 'يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.',

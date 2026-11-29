@@ -198,12 +198,12 @@ class Orgs {
     if (!FREE_ROLES.includes(type) && have.every((r) => FREE_ROLES.includes(r)) && (await this.seatsUsed(wid)) >= (await this.seatsBought(wid))) throw err(409, `All seats of ${w.name} are in use. Raise the seats in the organization first.`);
     if (have.includes('admin') && type !== 'admin' && (await this.admins(wid)) <= 1) throw err(409, `${w.name} needs at least one Admin`);
   }
-  async setMemberRole(actorId, wid, userId, type, programId) {
+  async setMemberRole(actorId, wid, userId, type, programId, via = 'platform owner') {
     await this.assertPlaceable(userId, type, wid, programId);
     await this.q('DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2', [wid, userId]);
     const rows = type === 'admin' ? [['admin', 'organization', 0], ['project_manager', 'organization', 0]] : [[type, type === 'program_manager' ? 'program' : 'organization', type === 'program_manager' ? Number(programId) : 0]];
     for (const [role, st, sid] of rows) await this.q('INSERT INTO workspace_members(workspace_id, user_id, role, scope_type, scope_id, granted_by) VALUES ($1,$2,$3,$4,$5,$6)', [wid, userId, role, st, sid, actorId]);
-    await this.audit(wid, actorId, 'member.type_set', { user_id: userId, type, via: 'platform owner' });
+    await this.audit(wid, actorId, 'member.type_set', { user_id: userId, type, via });
   }
   // Take a person out of every organization. Active projects they managed go to each handover queue.
   async leaveAll(actorId, userId) {
@@ -288,7 +288,9 @@ class Orgs {
   async overview(userId, wid) {
     await this.need(); await this.requireRole(userId, wid, 'admin', 'project_manager', 'viewer', 'pmo_director', 'program_manager', 'auditor');
     const w = await this.business(wid), roles = await this.rolesIn(userId, wid);
-    const out = { id: Number(w.id), name: w.name, plan: await this.planCode(wid), roles, seats: await this.seatsBought(wid), seats_used: await this.seatsUsed(wid), pool: await this.pool(wid) };
+    const out = { id: Number(w.id), name: w.name, plan: await this.planCode(wid), roles };
+    // seats and the shared AI allowance are for the people who run the organization, a Project Manager or Program Manager does not need them
+    if (roles.some((r) => ['admin', 'pmo_director', 'auditor'].includes(r))) { out.seats = await this.seatsBought(wid); out.seats_used = await this.seatsUsed(wid); out.pool = await this.pool(wid); }
     if (roles.includes('admin')) { out.by_member = await this.byMember(wid); out.events = (await this.q('SELECT e.kind, e.amount_cents, e.currency, e.effective_at, e.meta FROM subscription_events e JOIN billing_accounts b ON b.id = e.billing_account_id WHERE b.workspace_id = $1 ORDER BY e.effective_at DESC, e.id DESC LIMIT 50', [wid])).rows; }
     return out;
   }
@@ -356,16 +358,12 @@ class Orgs {
     await this.q("UPDATE workspace_invites SET status = 'revoked', decided_at = now() WHERE id = $1 AND workspace_id = $2 AND status = 'pending'", [inviteId, wid]);
   }
   async admins(wid) { return Number((await this.q("SELECT count(DISTINCT user_id) AS n FROM workspace_members WHERE workspace_id = $1 AND role = 'admin'", [wid])).rows[0].n); }
-  async changeRole(userId, wid, target, role) {
+  // An Admin sets the role of a member. Every role of the organization can be chosen, a Program Manager needs a program.
+  async changeRole(userId, wid, target, role, programId) {
     await this.need(); await this.requireRole(userId, wid, 'admin');
-    if (!PHASE1_ROLES.includes(role)) throw err(400, 'Choose Admin, Project Manager or Viewer');
+    if (!INVITE_ROLES.includes(role)) throw err(400, 'Choose a role');
     const have = await this.rolesIn(target, wid); if (!have.length) throw err(404, 'That person is not in this organization');
-    if (have.includes('admin') && role !== 'admin' && (await this.admins(wid)) <= 1) throw err(409, 'An organization needs at least one Admin');
-    const seatChange = !FREE_ROLES.includes(role) && !have.some((r) => !FREE_ROLES.includes(r));
-    if (seatChange && (await this.seatsUsed(wid)) >= (await this.seatsBought(wid))) throw err(409, 'All seats are in use. Add seats first.');
-    await this.q("DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND role IN ('admin','project_manager','viewer')", [wid, target]);
-    const rows = role === 'admin' ? ['admin', 'project_manager'] : [role];
-    for (const r of rows) await this.q('INSERT INTO workspace_members(workspace_id, user_id, role, granted_by) VALUES ($1,$2,$3,$4)', [wid, target, r, userId]);
+    await this.setMemberRole(userId, wid, target, role, programId, 'organization admin');
   }
   // Remove a member, or let a member leave. Their access ends. Active projects they managed go to the handover queue,
   // every other project they managed is archived and stays reachable through the organization roles.

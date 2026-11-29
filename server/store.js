@@ -54,7 +54,12 @@ class Store {
 
   // ---------- reading ----------
   async forUser(userId) {
-    const rows = (await this.db.query('SELECT p.id, p.version, m.role FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = $1 ORDER BY p.id', [userId])).rows;
+    let rows;
+    if (this.scope) {
+      // direct membership plus organization grants (PMO Director, Program Manager, Viewer), the higher role wins
+      const map = await this.scope.projectRoles(userId);
+      rows = map.size ? (await this.db.query('SELECT id, version FROM projects WHERE id = ANY($1::bigint[]) ORDER BY id', [[...map.keys()]])).rows.map((r) => ({ id: r.id, version: r.version, role: map.get(Number(r.id)) })) : [];
+    } else rows = (await this.db.query('SELECT p.id, p.version, m.role FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = $1 ORDER BY p.id', [userId])).rows;
     const need = rows.filter((r) => { const c = this.cache.get(r.id); return !c || c.version !== r.version; }).map((r) => r.id);
     if (need.length) {
       for (const row of await this.readRows(need)) {

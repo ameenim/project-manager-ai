@@ -337,7 +337,9 @@
       if (mode === 'up' && !$('input', nameF).value.trim()) { fieldErr(nameF, 'Enter your name.'); bad = true; } else fieldErr(nameF, '');
       var em = $('input', emailF).value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { fieldErr(emailF, 'Enter a valid email address, for example name@company.com.'); bad = true; } else fieldErr(emailF, '');
-      if ($('input', passF).value.length < 8) { fieldErr(passF, 'Use at least 8 characters.'); bad = true; } else fieldErr(passF, '');
+      // signing in only needs a password, the server decides if it is right. The length rule is for new passwords.
+      var pv = $('input', passF).value;
+      if (mode === 'in' ? !pv : pv.length < 8) { fieldErr(passF, mode === 'in' ? 'Enter your password.' : 'Use at least 8 characters.'); bad = true; } else fieldErr(passF, '');
       if (bad) { var first = $('.bad input', form); if (first) first.focus(); return; }
       submitting = true; submit.disabled = true;
       var label = submit.textContent; submit.textContent = 'Please wait';

@@ -174,6 +174,7 @@ async function createApp(opts = {}) {
   await workspaces.init();
   ops.ledger = new Ledger(db, store, workspaces, ops);
   const scope = new Scope(db, workspaces, ops);
+  store.scope = scope;
   const rollups = new Rollups(db, store, workspaces);
   const orgs = new Orgs({ db, store, workspaces, scope, ops });
   ops.orgs = orgs;

@@ -51,6 +51,7 @@ class Testbed {
       };
       const portfolio = await node('portfolio', 'Test Portfolio', null);
       const program = await node('program', 'Test Program', portfolio);
+      const program2 = await node('program', 'Operations Program', portfolio);
       // one account per role, each with the test password
       const users = {};
       for (const a of ACCOUNTS) {
@@ -62,7 +63,20 @@ class Testbed {
       // the owner is only the Project Manager here. This runs after the Admin account exists, so the organization always has an Admin.
       const mine = await orgs.rolesIn(oid, wid);
       if (mine.length !== 1 || mine[0] !== 'project_manager') await orgs.setMemberRole(oid, wid, oid, 'project_manager', program);
-      await this.q('UPDATE workspaces SET settings = settings || $2::jsonb WHERE id = $1', [wid, JSON.stringify({ testorg: { users, program_id: program, portfolio_id: portfolio } })]);
+      // sample projects owned by the Project Manager. Three sit in the Test Program, four in the Operations Program (which the Program Manager must not see), the rest stay at organization level.
+      const tb = ((typeof row.settings === 'string' ? JSON.parse(row.settings) : row.settings) || {}).testorg || {};
+      let samples = !!tb.samples;
+      if (!samples && this.api && this.api.createSamples) {
+        const ids = await this.api.createSamples(oid);
+        for (let i = 0; i < ids.length; i++) {
+          const par = i < 3 ? program : i < 7 ? program2 : null;
+          await this.q('UPDATE projects SET workspace_id = $2, parent_id = $3 WHERE id = $1', [ids[i], wid, par]);
+          await this.q('UPDATE project_rollups SET workspace_id = $2, parent_id = $3 WHERE project_id = $1', [ids[i], wid, par]).catch(() => {});
+          this.store.cache.delete(Number(ids[i]));
+        }
+        samples = true;
+      }
+      await this.q('UPDATE workspaces SET settings = settings || $2::jsonb WHERE id = $1', [wid, JSON.stringify({ testorg: { users, samples, program_id: program, program2_id: program2, portfolio_id: portfolio } })]);
       return { organization_id: wid, created: fresh };
     } finally { orgs.force = false; }
   }
