@@ -49,6 +49,18 @@ test('user management: create, edit, suspend, reset password, delete', async () 
   await A('PUT', `/api/admin/users/${id}`, { status: 'active' });
   assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: 'newpassword1' })).status, 200);
   assert.equal((await s.call('POST', '/api/auth/login', { email: 'carol@test.co', password: 'newpassword1' })).status, 200);
+  // only a new password is needed, weak or empty ones are refused, the old password stops working, and sessions end
+  assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: '' })).status, 400);
+  assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: 'carol' })).status, 400);
+  assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: 'short' })).status, 400);
+  const before = await s.call('POST', '/api/auth/login', { email: 'carol@test.co', password: 'newpassword1' });
+  assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: 'Another-Pass-7731' })).status, 200);
+  assert.equal((await s.call('GET', '/api/me', null, before.data.token)).status, 401, 'sessions end after a reset');
+  assert.equal((await s.call('POST', '/api/auth/login', { email: 'carol@test.co', password: 'newpassword1' })).status, 401, 'old password stops working');
+  assert.equal((await s.call('POST', '/api/auth/login', { email: 'carol@test.co', password: 'Another-Pass-7731' })).status, 200);
+  assert.equal((await A('POST', '/api/admin/users/999999/password', { password: 'Another-Pass-7731' })).status, 404);
+  // a regular user cannot reset anyone's password
+  { const rg = await s.call('POST', '/api/auth/register', { name: 'Reg', email: 'reg@test.co', password: 'Pm-Test-4821' }); assert.equal((await A('POST', `/api/admin/users/${id}/password`, { password: 'Hacker-Pass-1234' }, rg.data.token)).status, 403); }
   const d = await A('GET', `/api/admin/users/${id}`); assert.equal(d.data.user.name, 'Carol B'); assert.ok(d.data.subscription);
   assert.equal((await A('DELETE', `/api/admin/users/${id}`)).status, 200);
   assert.equal((await A('GET', `/api/admin/users/${id}`)).status, 404);

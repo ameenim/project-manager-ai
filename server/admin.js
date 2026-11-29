@@ -176,13 +176,14 @@ module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, se
     return { user: userOut(await userRow(id)) };
   });
   on('POST', '/users/(\\d+)/password', async ({ m, admin, body }) => {
-    const id = idOf(m[1]); await userRow(id);
+    const id = idOf(m[1]); const u = await userRow(id);
     const pw = String(body.password || '');
-    { const bad = checkPassword(pw, ''); if (bad) throw err(400, bad); }
+    { const bad = checkPassword(pw, u.email); if (bad) throw err(400, bad); }
     const salt = crypto.randomBytes(16).toString('hex');
     await q('UPDATE users SET pw_salt = $2, pw_hash = $3 WHERE id = $1', [id, salt, await scrypt(pw, salt)]);
     await auth.logoutEverywhere(id);
     await audit(admin, 'user.password_reset', `user:${id}`, {});
+    if (secLog) secLog.log('password_changed', { userId: id, path: '/api/admin/users/password', detail: { by: admin.email } });
     return { ok: true };
   });
   // A one time link the person opens to choose their own new password. The administrator never sees the password.
