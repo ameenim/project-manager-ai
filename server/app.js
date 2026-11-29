@@ -317,7 +317,6 @@ async function createApp(opts = {}) {
     }
     if (p.startsWith('/api/admin') && adminLimit(user.id)) { secLog.log('rate_limited', { ip, userId: user.id, path: p, throttleMs: 60e3, key: 'admin' }); return json(res, 429, { error: 'Too many requests. Wait a moment and try again.' }); }
     if (await admin.route(req, res, url, user, { json, readBody, SECURITY, origin, event: (type, o) => secLog.log(type, { ip, ...o }) })) return;
-    if (p.startsWith('/api/testbed') && (await testbed.route(req, res, url, user, cred, { json, readBody, SECURITY, sessionSeconds, userView: api.userView }))) return;
     if (!user.is_super && (await ops.config()).maintenance_mode && !/^\/api\/(me|billing)/.test(p)) return json(res, 503, { error: (await ops.config()).maintenance_message });
 
     if (p.startsWith('/api/tickets') && (await tickets.route(req, res, url, user, { json, readBody, SECURITY }))) return;
