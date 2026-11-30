@@ -200,6 +200,7 @@ class Orgs {
   }
   async setMemberRole(actorId, wid, userId, type, programId, via = 'platform owner') {
     await this.assertPlaceable(userId, type, wid, programId);
+    if (!(await this.rolesIn(userId, wid)).length) { const other = await this.otherOrg(userId, wid); if (other) throw err(409, `That person already belongs to ${other}. Remove them from it first. A person can belong to one organization only.`); }
     await this.q('DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2', [wid, userId]);
     const rows = type === 'admin' ? [['admin', 'organization', 0], ['project_manager', 'organization', 0]] : [[type, type === 'program_manager' ? 'program' : 'organization', type === 'program_manager' ? Number(programId) : 0]];
     for (const [role, st, sid] of rows) await this.q('INSERT INTO workspace_members(workspace_id, user_id, role, scope_type, scope_id, granted_by) VALUES ($1,$2,$3,$4,$5,$6)', [wid, userId, role, st, sid, actorId]);

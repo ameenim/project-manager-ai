@@ -49,24 +49,49 @@ test('the earlier role switcher organization is removed and its projects return 
   assert.equal((await q("SELECT count(*) AS n FROM workspaces WHERE kind = 'business' AND name = 'Test Organization'")).rows[0].n, 1);
   assert.ok((await q('SELECT 1 FROM projects WHERE id = $1', [p.id])).rows.length);
 });
-test('the owner is in one organization only, and a sole Admin organization is kept and reported', async () => {
+test('the owner ends up only in Test Organization, whatever else they were in', async () => {
   const other = await s.call('POST', '/api/orgs', { name: 'Second' }, owner.token);
   assert.equal(other.status, 409);
-  const mem = async () => Number((await q("SELECT count(DISTINCT m.workspace_id) AS n FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business'", [owner.id])).rows[0].n);
-  assert.equal(await mem(), 1);
-  // an extra organization where the owner is a plain member is left on the next start
+  const mem = async () => (await q("SELECT DISTINCT w.name FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business'", [owner.id])).rows.map((r) => r.name);
+  assert.deepEqual(await mem(), ['Test Organization']);
+  // a plain member elsewhere leaves
   const id = s.app.store.nid(), adm = await s.user('Other Admin');
   await q("INSERT INTO workspaces(id, kind, name, owner_id) VALUES ($1, 'business', 'Extra', $2)", [id, adm.id]);
   await q("INSERT INTO workspace_members(workspace_id, user_id, role) VALUES ($1,$2,'admin'), ($1,$3,'project_manager')", [id, adm.id, owner.id]);
   await s.app.ops.testbed.seed();
-  assert.equal(await mem(), 1);
-  // last Admin of another organization: kept, reported
-  const id2 = s.app.store.nid();
+  assert.deepEqual(await mem(), ['Test Organization']);
+  // last Admin with another member: that member becomes Admin and the owner leaves
+  const id2 = s.app.store.nid(), mate = await s.user('Mate');
   await q("INSERT INTO workspaces(id, kind, name, owner_id) VALUES ($1, 'business', 'Mine', $2)", [id2, owner.id]);
-  await q("INSERT INTO workspace_members(workspace_id, user_id, role) VALUES ($1,$2,'admin')", [id2, owner.id]);
-  const r = await s.app.ops.testbed.seed();
-  assert.deepEqual(r.kept_other_orgs, [id2]);
-  await q('DELETE FROM workspaces WHERE id = $1', [id2]);
+  await q("INSERT INTO workspace_members(workspace_id, user_id, role) VALUES ($1,$2,'admin'), ($1,$3,'project_manager')", [id2, owner.id, mate.id]);
+  await s.app.ops.testbed.seed();
+  assert.deepEqual(await mem(), ['Test Organization']);
+  assert.ok((await q("SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND role = 'admin'", [id2, mate.id])).rows.length);
+  // last Admin and nobody else: the empty organization is removed
+  const id3 = s.app.store.nid();
+  await q("INSERT INTO workspaces(id, kind, name, owner_id) VALUES ($1, 'business', 'New Org testing', $2)", [id3, owner.id]);
+  await q("INSERT INTO workspace_members(workspace_id, user_id, role) VALUES ($1,$2,'admin'), ($1,$2,'project_manager')", [id3, owner.id]);
+  await s.app.ops.testbed.seed();
+  assert.deepEqual(await mem(), ['Test Organization']);
+  assert.equal((await q('SELECT 1 FROM workspaces WHERE id = $1', [id3])).rows.length, 0);
+});
+test('super admin connects a person to one organization and removes them again', async () => {
+  const wid = (await org())[0].id;
+  const adminTok = owner.token; // the owner account is the platform super admin
+  const u = await s.user('Loose Person');
+  const mine = await s.call('POST', '/api/orgs', { name: 'Mine Two' }, u.token); assert.equal(mine.status, 200);
+  // already in an organization: connecting to another one is refused
+  const bad = await s.call('POST', `/api/admin/orgs/${wid}/members`, { user_id: u.id, type: 'project_manager' }, adminTok);
+  assert.equal(bad.status, 409);
+  // remove from the first (sole Admin) is refused, make them leave by deleting it through the admin route
+  const free = await s.user('Free Person');
+  const ok = await s.call('POST', `/api/admin/orgs/${wid}/members`, { user_id: free.id, type: 'project_manager' }, adminTok);
+  assert.equal(ok.status, 200);
+  const second = await s.call('POST', `/api/admin/orgs/${wid}/members`, { user_id: free.id, type: 'pmo_director' }, adminTok);
+  assert.equal(second.status, 200); // same organization, role change is allowed
+  const off = await s.call('DELETE', `/api/admin/orgs/${wid}/members/${free.id}`, null, adminTok);
+  assert.equal(off.status, 200);
+  assert.equal((await q('SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND user_id = $2', [wid, free.id])).rows.length, 0);
 });
 test('nobody can create, convert, be invited to or accept a second organization', async () => {
   const a = await s.user('Solo Admin');

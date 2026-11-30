@@ -27,7 +27,18 @@ class Testbed {
     for (const w of rows) await this.dropOrg(Number(w.id));
     const others = (await this.q("SELECT DISTINCT w.id FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business' AND NOT (w.settings ? 'testorg')", [oid])).rows;
     const kept = [];
-    for (const w of others) { try { await this.orgs.remove(oid, Number(w.id), oid, { system: true }); } catch (e) { kept.push(Number(w.id)); } }
+    for (const w of others) {
+      const wid = Number(w.id);
+      try {
+        if ((await this.orgs.rolesIn(oid, wid)).includes('admin') && (await this.orgs.admins(wid)) <= 1) {
+          // the owner is the last Admin: the earliest other member takes over, an organization with nobody else is removed
+          const next = (await this.q('SELECT user_id FROM workspace_members WHERE workspace_id = $1 AND user_id <> $2 ORDER BY created_at, user_id LIMIT 1', [wid, oid])).rows[0];
+          if (!next) { await this.dropOrg(wid); continue; }
+          await this.q("INSERT INTO workspace_members(workspace_id, user_id, role, granted_by) VALUES ($1,$2,'admin',$3) ON CONFLICT DO NOTHING", [wid, next.user_id, oid]);
+        }
+        await this.orgs.remove(oid, wid, oid, { system: true });
+      } catch (e) { kept.push(wid); }
+    }
     return kept;
   }
   async dropOrg(wid) {
