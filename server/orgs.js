@@ -233,8 +233,16 @@ class Orgs {
     const rows = (await this.q(`SELECT w.id, w.kind, w.name, w.owner_id, array_agg(DISTINCT m.role) AS roles FROM workspaces w JOIN workspace_members m ON m.workspace_id = w.id WHERE m.user_id = $1 GROUP BY w.id ORDER BY (w.kind = 'personal') DESC, w.id`, [userId])).rows;
     return rows.map((r) => ({ id: Number(r.id), kind: r.kind, name: r.name, roles: r.roles, personal: r.kind === 'personal' }));
   }
+  // A person belongs to one organization only. Returns the name of another organization this user is already in, or null.
+  async otherOrg(userId, wid) {
+    const r = (await this.q("SELECT w.name FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business' AND w.id <> $2 LIMIT 1", [userId, Number(wid) || 0])).rows[0];
+    return r ? r.name : null;
+  }
+  async needFree(userId, wid, who) {
+    if (await this.otherOrg(userId, wid)) throw err(409, who === 'other' ? 'That person already belongs to another organization. A person can belong to one organization only.' : 'You already belong to an organization. A person can belong to one organization only.');
+  }
   async create(userId, name) {
-    await this.need();
+    await this.need(); await this.needFree(userId, 0);
     const nm = String(name || '').trim().slice(0, 80); if (!nm) throw err(400, 'Give the organization a name');
     const id = this.store.nid();
     await this.q("INSERT INTO workspaces(id, kind, name, owner_id, settings) VALUES ($1, 'business', $2, $3, $4)", [id, nm, userId, JSON.stringify({ seats: 5, allow_personal: true })]);
@@ -247,7 +255,7 @@ class Orgs {
   }
   // Convert my workspace: the personal workspace becomes the organization, nothing moves, the person becomes Admin and Project Manager.
   async convert(userId, name) {
-    await this.need();
+    await this.need(); await this.needFree(userId, 0);
     const wid = await this.workspaces.workspaceOf(userId);
     const w = (await this.q("SELECT id, name FROM workspaces WHERE id = $1 AND kind = 'personal' AND owner_id = $2", [wid, userId])).rows[0];
     if (!w) throw err(409, 'There is no personal workspace to convert');
@@ -323,6 +331,8 @@ class Orgs {
       if (!pr) throw err(400, 'Choose a program of this organization');
       scopeType = 'program'; scopeId = Number(pr.id);
     }
+    const invitee = (await this.q('SELECT id FROM users WHERE email = $1', [e])).rows[0];
+    if (invitee && !(await this.rolesIn(invitee.id, wid)).length) await this.needFree(invitee.id, wid, 'other');
     const exists = (await this.q('SELECT 1 FROM workspace_members m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = $1 AND u.email = $2 LIMIT 1', [wid, e])).rows.length;
     if (exists) throw err(409, 'That person is already in this organization');
     if ((await this.q("SELECT 1 FROM workspace_invites WHERE workspace_id = $1 AND email = $2 AND status = 'pending'", [wid, e])).rows.length) throw err(409, 'That person already has an open invitation');
@@ -347,6 +357,7 @@ class Orgs {
     const u = (await this.q('SELECT email FROM users WHERE id = $1', [userId])).rows[0];
     const i = (await this.q("SELECT * FROM workspace_invites WHERE id = $1 AND status = 'pending'", [inviteId])).rows[0];
     if (!i || !u || i.email !== u.email.toLowerCase()) throw err(404, 'Invitation not found');
+    await this.needFree(userId, i.workspace_id);
     await this.q('INSERT INTO workspace_members(workspace_id, user_id, role, scope_type, scope_id, granted_by) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [i.workspace_id, userId, i.role, i.scope_type, i.scope_id, i.invited_by]);
     if (i.role === 'admin') await this.q("INSERT INTO workspace_members(workspace_id, user_id, role, granted_by) VALUES ($1,$2,'project_manager',$3) ON CONFLICT DO NOTHING", [i.workspace_id, userId, i.invited_by]);
     await this.q("UPDATE workspace_invites SET status = 'accepted', decided_at = now() WHERE id = $1", [inviteId]);

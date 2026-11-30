@@ -48,6 +48,7 @@ class Scim {
   }
   async add(wid, u) {
     if ((await this.orgs.rolesIn(u.id, wid)).length) return;
+    if (await this.orgs.otherOrg(u.id, wid)) { const e = new Error('This person already belongs to another organization'); e.status = 409; e.scim = 'uniqueness'; throw e; }
     if ((await this.orgs.seatsUsed(wid)) >= (await this.orgs.seatsBought(wid))) { const e = new Error('All seats are in use'); e.status = 409; e.scim = 'tooMany'; throw e; }
     await this.q("INSERT INTO workspace_members(workspace_id, user_id, role) VALUES ($1,$2,'project_manager') ON CONFLICT DO NOTHING", [wid, u.id]);
   }

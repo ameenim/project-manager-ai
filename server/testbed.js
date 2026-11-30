@@ -20,10 +20,30 @@ class Testbed {
     return (await this.q("SELECT id, settings FROM workspaces WHERE kind = 'business' AND owner_id = $1 AND settings ? 'testorg' ORDER BY id LIMIT 1", [ownerId])).rows[0] || null;
   }
 
-  // The owner no longer holds extra roles in the earlier test organization: only Project Manager stays.
+  // One organization per person. The earlier role-switcher test organization is removed (its projects go back to their owners), and the
+  // owner leaves any other organization so Test Organization is the only one. An organization where the owner is the last Admin is kept and reported.
   async trimLegacy(oid) {
-    const rows = (await this.q("SELECT id FROM workspaces WHERE kind = 'business' AND owner_id = $1 AND settings ? 'testbed'", [oid])).rows;
-    for (const w of rows) await this.q("DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND role <> 'project_manager'", [w.id, oid]);
+    const rows = (await this.q("SELECT id FROM workspaces WHERE kind = 'business' AND settings ? 'testbed' AND NOT (settings ? 'testorg')")).rows;
+    for (const w of rows) await this.dropOrg(Number(w.id));
+    const others = (await this.q("SELECT DISTINCT w.id FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business' AND NOT (w.settings ? 'testorg')", [oid])).rows;
+    const kept = [];
+    for (const w of others) { try { await this.orgs.remove(oid, Number(w.id), oid, { system: true }); } catch (e) { kept.push(Number(w.id)); } }
+    return kept;
+  }
+  async dropOrg(wid) {
+    const ps = (await this.q('SELECT id, owner_id FROM projects WHERE workspace_id = $1', [wid])).rows;
+    await this.q('DELETE FROM project_handovers WHERE workspace_id = $1', [wid]);
+    await this.q('UPDATE projects SET workspace_id = NULL, parent_id = NULL WHERE workspace_id = $1', [wid]);
+    await this.q('UPDATE project_rollups SET workspace_id = NULL, parent_id = NULL WHERE workspace_id = $1', [wid]).catch(() => {});
+    await this.q('DELETE FROM workspaces WHERE id = $1', [wid]);
+    const W = this.workspaces;
+    for (const owner of [...new Set(ps.map((p) => String(p.owner_id)))]) {
+      W.byUser && W.byUser.delete(Number(owner));
+      const pw = await W.ensurePersonal(Number(owner)); const pid = pw && (pw.id || pw);
+      if (pid) await this.q('UPDATE projects SET workspace_id = $2 WHERE owner_id = $1 AND workspace_id IS NULL', [Number(owner), Number(pid)]);
+    }
+    for (const p of ps) this.store.cache.delete(Number(p.id));
+    await this.q('UPDATE token_ledger SET workspace_id = NULL WHERE workspace_id = $1', [wid]).catch(() => {});
   }
 
   async seed() {
@@ -32,8 +52,9 @@ class Testbed {
     const oid = Number(owner.id), orgs = this.orgs;
     orgs.force = true;
     try {
-      await this.trimLegacy(oid);
+      const kept = await this.trimLegacy(oid);
       let row = await this.org(oid), fresh = false;
+      if (!row && kept.length) { console.warn('test organization not created: the owner is the last Admin of another organization'); return null; }
       if (!row) {
         const made = await orgs.create(oid, ORG_NAME); const wid0 = Number(made.id);
         await orgs.setSeats(oid, wid0, 15);
@@ -77,7 +98,7 @@ class Testbed {
         samples = true;
       }
       await this.q('UPDATE workspaces SET settings = settings || $2::jsonb WHERE id = $1', [wid, JSON.stringify({ testorg: { users, samples, program_id: program, program2_id: program2, portfolio_id: portfolio } })]);
-      return { organization_id: wid, created: fresh };
+      return { organization_id: wid, created: fresh, kept_other_orgs: kept };
     } finally { orgs.force = false; }
   }
 }
