@@ -65,7 +65,7 @@ test('organization grants stay off while org_features is off and work for the ri
     assert.equal(await s.app.scope.roleOn(b.id, pa.id), null);
     await s.app.ops.setConfig({ org_features: true }, null);
     await s.app.ops.config(true);
-    assert.equal(await s.app.scope.roleOn(b.id, pa.id), 'manager');
+    assert.equal(await s.app.scope.roleOn(b.id, pa.id), 'viewer');
     assert.deepEqual(await s.app.scope.workspacesOf(b.id), [await s.app.workspaces.workspaceOf(b.id), org]);
     const c = await s.user('C');
     assert.equal(await s.app.scope.roleOn(c.id, pa.id), null);

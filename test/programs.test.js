@@ -75,7 +75,7 @@ test('program dashboard rolls up its projects and respects scope', async () => {
     const adm = (await J(s, 'GET', `/api/orgs/${org}/programs/${p1}/dashboard`, null, a.token)).data;
     assert.equal(adm.restricted, true); assert.equal(adm.project_count, 2); assert.equal(adm.totals, undefined);
     // the Program Manager reaches the program's projects through scope, and not the other program's
-    assert.equal(await s.app.scope.roleOn(prog.id, x.id), 'manager');
+    assert.equal(await s.app.scope.roleOn(prog.id, x.id), 'viewer');
     assert.equal(await s.app.scope.roleOn(prog.id, z.id), null);
     // grants: Admin gives themselves PMO Director and then sees numbers
     assert.equal((await J(s, 'POST', `/api/orgs/${org}/members/${a.id}/grants`, { role: 'pmo_director' }, a.token)).status, 200);

@@ -6,7 +6,9 @@
 const RANK = { viewer: 1, editor: 2, manager: 3 };
 // Admin and Project Manager reach projects only through direct project membership. The Admin role manages the organization,
 // it does not open project data. PMO Director and Program Manager reach projects by scope, Viewer reads by scope.
-const ROLE_ACCESS = { pmo_director: 'manager', program_manager: 'manager', viewer: 'viewer' };
+// The PMO Director and the Program Manager see every project in their scope and manage programs and portfolios, but only the
+// Project Manager has control of a project's content. Scope never grants edit or delete rights on a project.
+const ROLE_ACCESS = { pmo_director: 'viewer', program_manager: 'viewer', viewer: 'viewer' };
 
 class Scope {
   constructor(db, workspaces, ops) { this.db = db; this.workspaces = workspaces; this.ops = ops; }

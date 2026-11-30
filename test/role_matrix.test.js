@@ -52,7 +52,7 @@ test('open a project', async () => {
   for (const [k, v] of Object.entries(free)) assert.equal(await status(k, 'GET', `/api/projects/${ids.free}`), v, 'organization level ' + k);
 });
 test('edit and add inside a project', async () => {
-  const edit = { PM: 200, PMO: 200, PROG: 200, VIEWER: 403 };
+  const edit = { PM: 200, PMO: 403, PROG: 403, VIEWER: 403 }; // only the Project Manager controls project content
   for (const [k, v] of Object.entries(edit)) {
     assert.equal(await status(k, 'PUT', `/api/projects/${ids.inProg}`, { client: 'Client ' + k }), v, 'rename ' + k);
     assert.equal(await status(k, 'POST', `/api/projects/${ids.inProg}/tasks`, { name: 'Task by ' + k }), v, 'task ' + k);
@@ -62,11 +62,11 @@ test('edit and add inside a project', async () => {
 });
 test('delete a project', async () => {
   assert.equal(await status('PROG', 'DELETE', `/api/projects/${ids.del2}`), 404, 'a Program Manager cannot reach another program');
-  assert.equal(await status('PROG', 'DELETE', `/api/projects/${ids.del3}`), 200, 'a Program Manager manages the projects of their program');
+  assert.equal(await status('PROG', 'DELETE', `/api/projects/${ids.del3}`), 403, 'a Program Manager sees the projects of their program but does not delete them');
   assert.equal(await status('VIEWER', 'DELETE', `/api/projects/${ids.inProg}`), 403);
   assert.equal(await status('ADMIN', 'DELETE', `/api/projects/${ids.inProg}`), 404);
   assert.equal(await status('OUT', 'DELETE', `/api/projects/${ids.inProg}`), 404);
-  assert.equal(await status('PMO', 'DELETE', `/api/projects/${ids.del1}`), 200);
+  assert.equal(await status('PMO', 'DELETE', `/api/projects/${ids.del1}`), 403);
   assert.equal(await status('PM', 'DELETE', `/api/projects/${ids.del2}`), 200);
 });
 test('who may read organization pages', async () => {
@@ -85,10 +85,10 @@ test('who may read organization pages', async () => {
 });
 test('program manager sees only the projects of their own program', async () => {
   const names = (await call('PROG', 'GET', `/api/orgs/${wid}/projects`)).data.projects;
-  assert.equal(names.length, 3, 'only the Test Program, after the throwaway in it is deleted');
+  assert.equal(names.length, 4, 'only the Test Program');
   assert.ok(names.every((x) => Number(x.program_id) === Number(prog)));
-  assert.equal((await call('PMO', 'GET', `/api/orgs/${wid}/projects`)).data.projects.length, 11);
-  assert.equal((await call('WIDE', 'GET', '/api/projects')).data.projects.length, 11, 'an organization wide Viewer reads every project');
+  assert.equal((await call('PMO', 'GET', `/api/orgs/${wid}/projects`)).data.projects.length, 13);
+  assert.equal((await call('WIDE', 'GET', '/api/projects')).data.projects.length, 13, 'an organization wide Viewer reads every project');
 });
 test('who may change the structure, members and seats', async () => {
   let n = 0; const nm = () => 'N' + ++n + Math.random().toString(36).slice(2, 6);
