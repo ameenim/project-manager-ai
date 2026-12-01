@@ -536,17 +536,34 @@
     let files = [];
     const m = modal({ title: t('new_project'), size: 'lg', body: `<form id="npForm" class="col gap-lg"><label class="f">${t('project_name')}<input type="text" id="npName" required placeholder="${t('project_name_ph')}"></label>
       <div><div style="font-weight:var(--fw);margin-bottom:4px">${t('attach_docs')}</div><div class="small muted" style="margin-bottom:8px">${t('attach_docs_hint')}</div><div id="npDrop"></div><div class="filelist" id="npFiles"></div></div>
-      <div class="banner">${icon('spark')}<div class="small">${t('np_explain')}</div></div></form>`, footer: `<button class="btn" data-close>${t('cancel')}</button><button class="btn primary" id="npGo">${icon('spark')}${t('create_analyze')}</button>` });
+      <div id="npOrg"></div><div class="banner">${icon('spark')}<div class="small">${t('np_explain')}</div></div></form>`, footer: `<button class="btn" data-close>${t('cancel')}</button><button class="btn primary" id="npGo">${icon('spark')}${t('create_analyze')}</button>` });
     const list = () => { m.$('#npFiles').innerHTML = files.map((f, i) => `<div class="fi">${icon('file')}<span class="grow">${esc(f.name)}</span><span class="small muted">${(f.size / 1024).toFixed(0)} KB</span><button type="button" class="btn ghost icon sm" data-rm="${i}">${icon('x')}</button></div>`).join(''); m.$$('[data-rm]').forEach((b) => (b.onclick = () => { files.splice(Number(b.dataset.rm), 1); list(); })); };
     dropzone(m.$('#npDrop'), { accept: '.pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,.gif,.xml,.mpp', onFiles: (f) => { files = files.concat(f).slice(0, 12); list(); } });
+    // A PMO Director or Program Manager creates the project inside the organization, in a program and for a Project Manager.
+    let orgCtx = null;
+    const OR = (S.status && S.status.org_roles) || [];
+    if (OR.some((r) => ['pmo_director', 'program_manager'].includes(r))) (async () => {
+      try {
+        const orgs = (await api('GET', '/api/orgs')).organizations.filter((o) => !o.personal && o.roles.some((r) => ['pmo_director', 'program_manager'].includes(r)));
+        if (!orgs.length) return;
+        const wid = orgs[0].id;
+        const [pr, mb] = await Promise.all([api('GET', `/api/orgs/${wid}/programs`), api('GET', `/api/orgs/${wid}/members`)]);
+        const progs = (pr.programs || []).filter((x) => x.status === 'active');
+        const pms = (mb.members || []).filter((x) => x.roles.includes('project_manager'));
+        const wide = OR.includes('pmo_director');
+        orgCtx = { wid };
+        m.$('#npOrg').innerHTML = `<div class="grid g2"><label class="f">${t('gf_program')}<select id="npProg">${wide ? `<option value="">${t('gm_nopg')}</option>` : ''}${progs.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label><label class="f">${t('gf_manager')}<select id="npMgr"><option value="">${t('np_mgr_none')}</option>${pms.map((x) => `<option value="${x.user_id}">${esc(x.name)}</option>`).join('')}</select></label></div>`;
+      } catch (e) { orgCtx = null; }
+    })();
     const go = async () => {
       const name = m.$('#npName').value.trim();
       if (!name) { m.$('#npName').focus(); return; }
       const fd = new FormData();
       fd.append('name', name);
+      if (orgCtx) { fd.append('organization_id', orgCtx.wid); if (m.$('#npProg') && m.$('#npProg').value) fd.append('program_id', m.$('#npProg').value); if (m.$('#npMgr') && m.$('#npMgr').value) fd.append('manager_id', m.$('#npMgr').value); }
       files.forEach((f) => fd.append('files', f));
       const r = await busy(m.$('#npGo'), () => api('POST', '/api/projects', fd));
-      if (r) { m.close(); await loadProjects(); location.hash = `#/p/${r.project.id}/review`; }
+      if (r) { m.close(); await loadProjects(); location.hash = orgCtx ? `#/p/${r.project.id}/overview` : `#/p/${r.project.id}/review`; }
     };
     m.$('#npGo').onclick = go;
     m.$('#npForm').onsubmit = (e) => { e.preventDefault(); go(); };

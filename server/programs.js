@@ -80,6 +80,45 @@ class Programs {
     await this.q('UPDATE project_rollups SET parent_id = $2 WHERE project_id = $1', [proj.id, pid == null ? null : Number(pid)]).catch(() => {});
     return { project_id: Number(proj.id), program_id: pid == null ? null : Number(pid) };
   }
+  // Where a new project goes and who manages it. Admin and PMO Director place it anywhere, a Program Manager only inside a program they run.
+  async placement(userId, wid, programId, managerId) {
+    await this.orgs.need();
+    const g = await this.grants(userId, wid);
+    const wide = g.some((x) => ['admin', 'pmo_director'].includes(x.role));
+    const pm = (target) => g.some((x) => x.role === 'program_manager' && x.scope_type === 'program' && x.scope_id === Number(target));
+    if (!wide && !g.some((x) => x.role === 'program_manager')) throw err(403, 'You do not have permission to create projects for this organization');
+    let pid = null;
+    if (programId != null && programId !== '' && Number(programId) !== 0) {
+      const p = await this.program(wid, programId);
+      if (p.status !== 'active') throw err(409, 'This program is closed');
+      if (!wide && !pm(p.id)) throw err(403, 'You can only add projects to a program you run');
+      pid = Number(p.id);
+    } else if (!wide) throw err(400, 'Choose one of your programs');
+    return { program_id: pid, manager_id: await this.checkManager(wid, managerId) };
+  }
+  async checkManager(wid, managerId) {
+    if (managerId == null || managerId === '' || Number(managerId) === 0) return null;
+    const ok = (await this.q("SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND role = 'project_manager'", [wid, Number(managerId)])).rows.length;
+    if (!ok) throw err(400, 'Choose a Project Manager of this organization');
+    return Number(managerId);
+  }
+  // Give a project to a Project Manager of the organization. The earlier manager leaves the project.
+  async setManager(userId, wid, projectId, managerId) {
+    await this.orgs.need();
+    const proj = (await this.q('SELECT id, parent_id FROM projects WHERE id = $1 AND workspace_id = $2', [Number(projectId), wid])).rows[0];
+    if (!proj) throw err(404, 'Project not found in this organization');
+    const g = await this.grants(userId, wid);
+    const wide = g.some((x) => ['admin', 'pmo_director'].includes(x.role));
+    if (!wide && !(proj.parent_id && g.some((x) => x.role === 'program_manager' && x.scope_type === 'program' && x.scope_id === Number(proj.parent_id)))) throw err(403, 'You do not have permission to change the manager of this project');
+    const mgr = await this.checkManager(wid, managerId); if (!mgr) throw err(400, 'Choose a Project Manager');
+    await this.q("INSERT INTO project_members(project_id, user_id, role) VALUES ($1,$2,'manager') ON CONFLICT (project_id, user_id) DO UPDATE SET role = 'manager'", [proj.id, mgr]);
+    await this.q("DELETE FROM project_members WHERE project_id = $1 AND role = 'manager' AND user_id <> $2", [proj.id, mgr]);
+    await this.q('UPDATE projects SET owner_id = $2 WHERE id = $1', [proj.id, mgr]);
+    this.store.cache.delete(Number(proj.id));
+    await this.orgs.audit(wid, userId, 'project.manager_set', { project_id: Number(proj.id), manager_id: mgr });
+    return { project_id: Number(proj.id), manager_id: mgr };
+  }
+
   // Give or take away an extra organization role: PMO Director, or Program Manager for one program.
   async grant(adminId, wid, target, role, pid, portfolioId) {
     await this.orgs.need(); await this.orgs.requireRole(adminId, wid, 'admin');
@@ -107,14 +146,14 @@ class Programs {
     await this.orgs.need();
     const g = await this.grants(userId, wid);
     if (!g.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x.role))) throw err(403, 'You do not have permission to do this in this organization');
-    let rows = (await this.q("SELECT id, parent_id, data->'p'->>'name' AS name FROM projects WHERE workspace_id = $1 ORDER BY id", [wid])).rows;
+    let rows = (await this.q("SELECT p.id, p.parent_id, p.data->'p'->>'name' AS name, mm.user_id AS manager_id, u.name AS manager FROM projects p LEFT JOIN LATERAL (SELECT user_id FROM project_members WHERE project_id = p.id AND role = 'manager' ORDER BY added_at, user_id LIMIT 1) mm ON true LEFT JOIN users u ON u.id = mm.user_id WHERE p.workspace_id = $1 ORDER BY p.id", [wid])).rows;
     // a Program Manager sees only the projects of the programs they run
     if (!g.some((x) => ['admin', 'pmo_director'].includes(x.role))) {
       const progs = new Set(g.filter((x) => x.scope_type === 'program').map((x) => x.scope_id));
       const under = new Set(); for (const pt of g.filter((x) => x.scope_type === 'portfolio')) for (const n of (await this.q("SELECT id FROM structure_nodes WHERE workspace_id = $1 AND kind = 'program' AND parent_id = $2", [wid, pt.scope_id])).rows) under.add(Number(n.id));
       rows = rows.filter((r) => r.parent_id != null && (progs.has(Number(r.parent_id)) || under.has(Number(r.parent_id))));
     }
-    return rows.map((r) => ({ id: Number(r.id), name: r.name, program_id: r.parent_id == null ? null : Number(r.parent_id) }));
+    return rows.map((r) => ({ id: Number(r.id), name: r.name, program_id: r.parent_id == null ? null : Number(r.parent_id), manager_id: r.manager_id ? Number(r.manager_id) : null, manager: r.manager || '' }));
   }
   // Totals for a set of rollup rows. Health, progress and the schedule index describe the active projects only.
   static agg(rows) {

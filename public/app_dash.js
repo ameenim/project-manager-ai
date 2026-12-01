@@ -307,6 +307,40 @@
       },
     },
 
+    // The PMO dashboard: every program and every project of the organization, with drill down to each.
+    pmo: {
+      size: 'l', title: 'w_pmo', only: () => orgLevel(['pmo_director']),
+      render(body, d) {
+        const P = d.projects, wid = (P.find((p) => p.organization_id) || {}).organization_id || null;
+        const hc = (h) => ({ red: 0, amber: 0, green: 0, ...h });
+        const progs = new Map();
+        for (const p of P) {
+          const k = p.program_id || 0; const o = progs.get(k) || { id: k, name: p.program || t('gm_nopg'), n: 0, prog: 0, h: hc(), late: 0, review: 0 };
+          o.n++; o.prog += p.stats.progress || 0; if (o.h[p.stats.health] != null) o.h[p.stats.health]++; o.late += p.stats.overdue || 0; o.review += (p.stats.pendingItems || 0) + (p.stats.pendingInbox || 0); progs.set(k, o);
+        }
+        const mgrs = new Set(P.map((p) => p.manager_id).filter(Boolean)).size;
+        const red = P.filter((p) => p.stats.health === 'red').length, late = P.reduce((a, p) => a + (p.stats.overdue || 0), 0), rev = P.reduce((a, p) => a + (p.stats.pendingItems || 0) + (p.stats.pendingInbox || 0), 0);
+        const loose = progs.get(0) ? progs.get(0).n : 0;
+        const tile = (l, v, tone) => `<div class="card pmo-tile"><div class="small muted">${esc(l)}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)" class="${tone || ''}">${v}</div></div>`;
+        const hchips = (h) => ['red', 'amber', 'green'].filter((x) => h[x]).map((x) => `${PM.healthChip(x)} ${h[x]}`).join(' ') || '<span class="muted">-</span>';
+        const progRow = (o) => `<tr${o.id && wid ? ` style="cursor:pointer" data-go="#/organization/${wid}/program/${o.id}"` : ''}><td><b>${esc(o.name)}</b></td><td>${o.n}</td><td>${o.n ? Math.round(o.prog / o.n) + '%' : '-'}</td><td>${hchips(o.h)}</td><td class="${o.late ? 'bad' : ''}">${o.late}</td><td>${o.review || ''}</td></tr>`;
+        const sorted = [...progs.values()].sort((a, b) => (!a.id) - (!b.id) || a.name.localeCompare(b.name));
+        const rows = [...P].sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.stats.health] ?? 3) - ({ red: 0, amber: 1, green: 2 }[b.stats.health] ?? 3) || a.name.localeCompare(b.name)).map((p) => `<tr style="cursor:pointer" data-go="#/p/${p.id}/overview"><td><b>${esc(p.name)}</b></td><td>${esc(p.program || t('gm_nopg'))}</td><td>${esc(p.manager || t('gm_none'))}</td><td>${PM.healthChip(p.stats.health)}</td><td style="min-width:120px"><div class="small">${p.stats.progress}%</div><div class="progress"><i style="width:${p.stats.progress}%"></i></div></td><td class="${p.stats.overdue ? 'bad' : ''}">${p.stats.overdue}</td></tr>`).join('');
+        body.innerHTML = `<div class="grid g4">${tile(t('pmo_programs'), '<span id="pmoPn">' + sorted.filter((o) => o.id).length + '</span>')}${tile(t('gm_projects'), P.length)}${tile(t('pmo_managers'), mgrs)}${tile(t('gm_risk'), red, red ? 'bad' : '')}</div>
+          <div class="grid g4 mt">${tile(t('gm_late'), late, late ? 'bad' : '')}${tile(t('gm_review'), rev)}${tile(t('gm_nopg'), loose)}</div>
+          <div class="row wrap mt">${wid ? `<a class="btn" href="#/organization/${wid}">${esc(t('pmo_manage'))}</a><a class="btn" href="#/organization/${wid}/overview">${esc(t('pmo_overview'))}</a>` : ''}<button class="btn primary" data-newproj="1">${esc(t('new_project'))}</button></div>
+          <h4 class="mt">${esc(t('pmo_programs'))}</h4><div class="table-wrap"><table class="t"><thead><tr><th>${esc(t('gf_program'))}</th><th>${esc(t('gm_projects'))}</th><th>${esc(t('gm_avg'))}</th><th>${esc(t('health'))}</th><th>${esc(t('gm_late'))}</th><th>${esc(t('gm_review'))}</th></tr></thead><tbody id="pmoProgs">${sorted.map(progRow).join('')}</tbody></table></div>
+          <h4 class="mt">${esc(t('pmo_all_projects'))}</h4><div class="table-wrap"><table class="t"><thead><tr><th>${esc(t('project'))}</th><th>${esc(t('gf_program'))}</th><th>${esc(t('gf_manager'))}</th><th>${esc(t('health'))}</th><th>${esc(t('progress'))}</th><th>${esc(t('gm_late'))}</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="muted">${esc(t('pmo_none'))}</td></tr>`}</tbody></table></div>`;
+        // programs with no project yet are listed too
+        if (wid) PM.api('GET', `/api/orgs/${wid}/programs`).then((r) => {
+          const have = new Set([...progs.keys()]); const tb = body.querySelector('#pmoProgs'); if (!tb) return;
+          const extra = (r.programs || []).filter((x) => x.status === 'active' && !have.has(Number(x.id)));
+          if (extra.length) { tb.insertAdjacentHTML('afterbegin', extra.map((x) => progRow({ id: Number(x.id), name: x.name, n: 0, prog: 0, h: hc(), late: 0, review: 0 })).join('')); const pn = body.querySelector('#pmoPn'); if (pn) pn.textContent = Number(pn.textContent) + extra.length; }
+          body.querySelectorAll('[data-go]').forEach((tr) => { tr.onclick = () => { location.hash = tr.dataset.go; }; });
+        }).catch(() => {});
+        return { csv: () => [[t('project'), t('gf_program'), t('gf_manager'), t('health'), t('progress'), t('gm_late')], ...P.map((p) => [p.name, p.program || '', p.manager || '', p.stats.health, p.stats.progress, p.stats.overdue])] };
+      },
+    },
     // The organization view: one row per project manager or program, for a PMO Director, Program Manager or Viewer.
     by_manager: {
       size: 'l', title: 'w_by_manager', only: () => orgLevel(),
@@ -411,7 +445,7 @@
   };
 
   const planned = (p) => (p.planned != null ? `· ${t('planned')} ${p.planned}%` : '');
-  const DEFAULT_ORDER = ['kpi', 'by_manager', 'by_program', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
+  const DEFAULT_ORDER = ['pmo', 'kpi', 'by_manager', 'by_program', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
   const SIZES = ['s', 'm', 'l'];
   // A built in widget names its title with a translation key. A custom widget carries its own text (label), so a title
   // someone typed can never be mistaken for a key.

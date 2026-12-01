@@ -926,11 +926,11 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const have = DB.lens || (DB.lens = new Map());
     const need = [...new Set((ids || []).map(Number))].filter((id) => id && !have.has(id));
     if (!need.length) return have;
-    const rows = (await store.db.query("SELECT p.id, p.parent_id, n.name AS program, (SELECT m.user_id FROM project_members m WHERE m.project_id = p.id AND m.role = 'manager' ORDER BY m.added_at, m.user_id LIMIT 1) AS manager_id FROM projects p LEFT JOIN structure_nodes n ON n.id = p.parent_id WHERE p.id = ANY($1::bigint[])", [need])).rows;
+    const rows = (await store.db.query("SELECT p.id, p.parent_id, p.workspace_id, n.name AS program, (SELECT m.user_id FROM project_members m WHERE m.project_id = p.id AND m.role = 'manager' ORDER BY m.added_at, m.user_id LIMIT 1) AS manager_id FROM projects p LEFT JOIN structure_nodes n ON n.id = p.parent_id WHERE p.id = ANY($1::bigint[])", [need])).rows;
     const uids = [...new Set(rows.map((r) => r.manager_id).filter(Boolean))];
     const names = new Map(uids.length ? (await store.db.query('SELECT id, name FROM users WHERE id = ANY($1::bigint[])', [uids])).rows.map((u) => [Number(u.id), u.name]) : []);
     for (const id of need) have.set(id, {});
-    for (const r of rows) have.set(Number(r.id), { manager_id: r.manager_id ? Number(r.manager_id) : null, manager: r.manager_id ? names.get(Number(r.manager_id)) || '' : '', program_id: r.parent_id ? Number(r.parent_id) : null, program: r.program || '' });
+    for (const r of rows) have.set(Number(r.id), { manager_id: r.manager_id ? Number(r.manager_id) : null, manager: r.manager_id ? names.get(Number(r.manager_id)) || '' : '', program_id: r.parent_id ? Number(r.parent_id) : null, program: r.program || '', organization_id: r.workspace_id ? Number(r.workspace_id) : null });
     return have;
   }
   const lensOf = (P) => (DB.lens && DB.lens.get(Number(P.id))) || {};
@@ -958,7 +958,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
       kept.push(P);
       const ss = OF.scopedStats(st, sc, f); // the figures inside the picked period and status
       pendingInbox += ss.pendingInbox; pendingItems += ss.pendingItems;
-      cards.push({ ...clone(P.p), stats: ss, manager: lv.manager || '', manager_id: lv.manager_id || null, program: lv.program || '', program_id: lv.program_id || null });
+      cards.push({ ...clone(P.p), stats: ss, manager: lv.manager || '', manager_id: lv.manager_id || null, program: lv.program || '', program_id: lv.program_id || null, organization_id: lv.organization_id || null });
       scs.set(P.id, sc);
       // with a period or status on, the value tile adds up the payments inside it instead of the whole contract
       if (scoped) for (const m of sc.items) if (m.kind === 'milestone') { const dd = m.data || {}, amt = dd.amount ?? (dd.percent != null && P.p.value ? Math.round((P.p.value * dd.percent) / 100) : 0); if (amt) inView[P.p.currency] = (inView[P.p.currency] || 0) + amt; }
@@ -1285,13 +1285,22 @@ module.exports = function createApi(store, auth, connectors, ops) {
     if (name.length > 200) throw err(400, 'The project name is too long');
     if (files.length > 12) throw err(400, 'Attach at most 12 files when creating a project');
     assertUploadable(files, '/api/projects');
+    // an organization project: placed in the organization (and a program) and given to a Project Manager of that organization
+    const orgId = Number(get('organization_id')) || 0;
+    const place = orgId ? await PG().placement(DB.user.id, orgId, get('program_id'), get('manager_id')) : null;
+    const ownerId = place && place.manager_id ? place.manager_id : DB.user.id;
     const id = nid();
-    const P = makeProject(id, { id, owner_id: DB.user.id, name, code: null, client: null, client_logo: null, currency: null, value: null, start_date: null, end_date: null, work_days: [1, 2, 3, 4, 5], work_start: '08:00', work_end: '17:00', holidays: [], status: 'active', wizard_done: 0, analyzing: 0, impact_check: 1, auto_apply: 0, auto_threshold: 0.9, jira_key: null, teams_channel: null, created_at: nowTs() });
+    const P = makeProject(id, { id, owner_id: ownerId, name, code: null, client: null, client_logo: null, currency: null, value: null, start_date: null, end_date: null, work_days: [1, 2, 3, 4, 5], work_start: '08:00', work_end: '17:00', holidays: [], status: 'active', wizard_done: 0, analyzing: 0, impact_check: 1, auto_apply: 0, auto_threshold: 0.9, jira_key: null, teams_channel: null, created_at: nowTs() });
     P.p.wizard_done = files.length ? 0 : 1; // a project with no documents has nothing to review yet
     const docs = [];
     for (const f of files) { const d = { id: nid(), filename: f.name, kind: AI.classify(f.name, ''), summary: '', uploaded_by: ACTOR(), created_at: nowTs(), chars: 0, pages: null, read_error: null, unread: true }; P.documents.push(d); P.texts[d.id] = ''; docs.push([d, f]); }
     audit(P, ACTOR(), 'project_created', { summary: `Project "${name}" created with ${docs.length} document${docs.length === 1 ? '' : 's'}` });
-    await store.create(P, DB.user.id);
+    await store.create(P, ownerId);
+    if (place) {
+      await store.db.query('UPDATE projects SET workspace_id = $2, parent_id = $3 WHERE id = $1', [id, orgId, place.program_id]);
+      await store.db.query('UPDATE project_rollups SET workspace_id = $2, parent_id = $3 WHERE project_id = $1', [id, orgId, place.program_id]).catch(() => {});
+      store.cache.delete(id); await ops.orgs.audit(orgId, DB.user.id, 'project.created', { project_id: id, program_id: place.program_id, manager_id: ownerId });
+    }
     for (const [d, f] of docs) await store.putFile(P.id, d.id, f);
     DB.projects[id] = P; DB.order.push(id); ctx().roles[id] = 'manager'; touch(P);
     if (docs.length) analyzeDocs(P, docs.map((x) => x[0])).catch((e) => console.error('analysis failed', e));
@@ -2391,6 +2400,7 @@ Rules:
   on('PUT', '/api/orgs/(\\d+)/programs/(\\d+)/portfolio', async (m, q, b) => PF().placeProgram(UID(), m[1], m[2], b && b.portfolio_id != null ? b.portfolio_id : null));
   on('GET', '/api/orgs/(\\d+)/projects', async (m) => ({ projects: await PG().projects(UID(), m[1]) }));
   on('GET', '/api/orgs/(\\d+)/programs/(\\d+)/dashboard', async (m) => PG().dashboard(UID(), m[1], m[2]));
+  on('PUT', '/api/orgs/(\\d+)/projects/(\\d+)/manager', async (m, q, b) => PG().setManager(UID(), m[1], m[2], b && b.user_id));
   on('PUT', '/api/orgs/(\\d+)/projects/(\\d+)/program', async (m, q, b) => PG().assign(UID(), m[1], m[2], b && b.program_id != null ? b.program_id : null));
   on('POST', '/api/orgs/(\\d+)/members/(\\d+)/grants', async (m, q, b) => { await PG().grant(UID(), m[1], Number(m[2]), b && b.role, b && b.program_id, b && b.portfolio_id); return O().members(UID(), m[1]); });
   on('DELETE', '/api/orgs/(\\d+)/members/(\\d+)/grants', async (m, q, b) => { await PG().revoke(UID(), m[1], Number(m[2]), q.role, q.program_id, q.portfolio_id); return O().members(UID(), m[1]); });
