@@ -333,7 +333,7 @@
     let step = 0;
     const [cc0, num0] = splitPhone(O.phone);
     const d = { name: (S.user && S.user.name) || '', cc: cc0, num: num0 };
-    const m = PM.modal({ title: t('ob_title'), size: 'lg', body: '', footer: '', noBackdropClose: true, onClose: () => { wizOpen = false; } });
+    const m = PM.modal({ title: t('ob_title'), size: 'lg', body: '', footer: '', noBackdropClose: true, onClose: () => { wizOpen = false; if (!O.done) { O.skip = true; saveO(); } } });
     const bar = () => `<ol class="cw-steps" aria-label="${esc(t('cw_progress'))}">${['ob_s_welcome', 'ob_s_details', 'ob_s_tools'].map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}><i>${i < step ? icon('check') : i + 1}</i><span>${t(s)}</span></li>`).join('')}</ol>`;
     function body() {
       if (step === 0) return `<div class="ob-hero"><h3>${t('ob_welcome_h')}</h3><p class="muted" style="margin:0">${t('ob_welcome_p')}</p>
@@ -511,7 +511,7 @@
     if (gated) return; gated = true;
     (async () => {
       await waitFor('.shell', 5000); await delay(400);
-      if (!O.done) wizard(); else if (info().expired) subscribe({ expired: !info().paid });
+      if (!O.done && !O.skip) wizard(); else if (info().expired) subscribe({ expired: !info().paid });
     })();
   }
   function reset() { ['pm_billing', 'pm_onboard'].forEach((k) => { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); }

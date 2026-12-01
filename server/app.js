@@ -124,6 +124,21 @@ function readBody(req, limit) {
   });
 }
 
+// PostgreSQL cannot store the null character in text, so one in a name, note or field would crash the save with a server error.
+// Every text the person sends, in JSON or in a form, has it removed before any route sees it.
+function stripNul(v) {
+  if (typeof v === 'string') return v.indexOf('\u0000') === -1 ? v : v.replace(/\u0000/g, '');
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = stripNul(v[i]); return v; }
+  if (v && typeof v === 'object') {
+    for (const k of Object.keys(v)) {
+      const c = k.indexOf('\u0000') === -1 ? k : k.replace(/\u0000/g, '');
+      const x = stripNul(v[k]);
+      if (c !== k) { delete v[k]; v[c] = x; } else v[k] = x;
+    }
+  }
+  return v;
+}
+
 // multipart form data into something with get() and getAll(), the way a browser FormData behaves
 function readMultipart(req, limit) {
   return new Promise((resolve, reject) => {
@@ -132,7 +147,7 @@ function readMultipart(req, limit) {
     const fields = [];
     let total = 0, failed = false;
     const fail = (e) => { if (failed) return; failed = true; reject(e); try { req.unpipe(bb); } catch (x) { /* already closed */ } req.resume(); };
-    bb.on('field', (name, value) => fields.push([name, value]));
+    bb.on('field', (name, value) => fields.push([stripNul(name), stripNul(value)]));
     bb.on('file', (name, stream, info) => {
       const chunks = [];
       stream.on('data', (c) => { total += c.length; if (total > limit) return fail(Object.assign(new Error('The upload is too large'), { status: 413 })); chunks.push(c); });
@@ -334,7 +349,7 @@ async function createApp(opts = {}) {
       }
       else {
         const raw = await readBody(req, big ? MAX_IMPORT : MAX_JSON);
-        if (raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch (e) { return json(res, 400, { error: 'The request body is not valid JSON' }); } }
+        if (raw.length) { try { body = stripNul(JSON.parse(raw.toString('utf8'))); } catch (e) { return json(res, 400, { error: 'The request body is not valid JSON' }); } }
         // a body is an object or a list, never a bare number, string or true/false
         if (body !== undefined && body !== null && typeof body !== 'object') return json(res, 400, { error: 'The request body must be a JSON object' });
       }

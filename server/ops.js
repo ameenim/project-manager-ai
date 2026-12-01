@@ -144,6 +144,8 @@ class Ops {
   // ---------- errors ----------
   async logError(e) {
     this.counters.errors++;
+    // the database cannot store the null character, so a report that carries one would be lost instead of logged
+    e = { ...e }; for (const k of ['message', 'stack', 'path', 'agent', 'ref', 'method', 'kind']) if (typeof e[k] === 'string') e[k] = e[k].replace(/\u0000/g, '');
     try {
       await this.q('INSERT INTO error_log(id, user_id, kind, status, method, path, message, stack, ref, agent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [this.store.nid(), e.userId || null, e.kind, e.status || null, String(e.method || '').slice(0, 10), String(e.path || '').slice(0, 300), String(e.message || '').slice(0, 1000), String(e.stack || '').slice(0, 4000), String(e.ref || '').slice(0, 40), String(e.agent || '').slice(0, 300)]);
     } catch (x) { console.error('error log', x.message); }

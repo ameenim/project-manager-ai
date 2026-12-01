@@ -212,6 +212,8 @@ class Store {
     const x = this.timers.get(id); if (x) { clearTimeout(x.t); this.timers.delete(id); }
     await (this.chain.get(id) || Promise.resolve()).catch(() => {});
     await this.db.query('DELETE FROM projects WHERE id = $1', [id]);
+    // the summary row of a deleted project goes with it, so no table keeps a row for a project that no longer exists
+    await this.db.query('DELETE FROM project_rollups WHERE project_id = $1', [id]).catch(() => {});
     this.cache.delete(id);
   }
 
