@@ -60,6 +60,46 @@ class Portfolios {
     return { program_id: Number(programId), portfolio_id: portfolioId == null ? null : Number(portfolioId) };
   }
 
+  // One call for the Structure screen and the Dashboard organization widget. Everything is role aware: the tree lists what the
+  // person may see, numbers (health, progress, overdue) appear only where the role reads them, and the Admin gets counts only.
+  async structure(userId, wid) {
+    await this.orgs.need();
+    const g = await this.programs.grants(userId, wid);
+    if (!g.length) throw err(403, 'You do not have permission to do this in this organization');
+    const has = (...r) => g.some((x) => r.includes(x.role));
+    const manage = has('admin', 'pmo_director'), place = manage || has('program_manager');
+    const portfolios = (await this.list(userId, wid)).filter((x) => x.status === 'active');
+    const programs = (await this.programs.list(userId, wid)).filter((x) => x.status === 'active');
+    const orgData = await this.canViewOrg(userId, wid);
+    const viewable = new Set();
+    for (const p of programs) if (orgData || (await this.programs.canView(userId, wid, p.id))) viewable.add(p.id);
+    const rows = orgData || viewable.size ? await this.rows(wid, '', []) : [];
+    const byId = new Map(rows.map((r) => [Number(r.project_id), r]));
+    let projects = [];
+    if (has('admin', 'pmo_director', 'program_manager')) projects = await this.programs.projects(userId, wid);
+    else projects = rows.filter((r) => (r.parent_id == null ? orgData : viewable.has(Number(r.parent_id)))).map((r) => ({ id: Number(r.project_id), name: r.name, program_id: r.parent_id == null ? null : Number(r.parent_id), manager_id: null, manager: '' }));
+    projects = projects.map((p) => {
+      const r = byId.get(p.id), ok = r && (p.program_id == null ? orgData : viewable.has(p.program_id));
+      return ok ? { ...p, health: r.health, progress: r.progress == null ? null : Number(r.progress), overdue: Number(r.overdue) || 0 } : p;
+    });
+    const mgr = (await this.q("SELECT m.scope_id, m.user_id, u.name FROM workspace_members m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = $1 AND m.role = 'program_manager' AND m.scope_type = 'program' ORDER BY u.name", [wid])).rows;
+    const lead = (id) => mgr.filter((m) => Number(m.scope_id) === Number(id)).map((m) => ({ user_id: Number(m.user_id), name: m.name }));
+    const tree = programs.map((p) => ({ ...p, managers: lead(p.id), numbers: viewable.has(p.id) }));
+    const members = Number((await this.q('SELECT count(DISTINCT user_id) AS n FROM workspace_members WHERE workspace_id = $1', [wid])).rows[0].n);
+    const unplaced = projects.filter((p) => p.program_id == null).length;
+    const noManager = place ? projects.filter((p) => !p.manager_id).length : 0;
+    let handovers = 0;
+    if (has('admin', 'pmo_director', 'program_manager')) handovers = (await this.orgs.queue(userId, wid)).length;
+    const red = projects.filter((p) => p.health === 'red').length;
+    const attention = { unplaced: place ? unplaced : 0, no_manager: noManager, handovers, empty_programs: place ? tree.filter((p) => !p.projects).length : 0, no_lead: manage ? tree.filter((p) => !p.managers.length).length : 0, red };
+    attention.total = attention.unplaced + attention.no_manager + attention.handovers + attention.red;
+    const checklist = manage ? { team: members > 1, program: tree.length > 0, placed: projects.length > 0 && unplaced === 0, managers: projects.length > 0 && noManager === 0 } : null;
+    return {
+      can: { manage, place, numbers: orgData || viewable.size > 0 },
+      portfolios, programs: tree, projects, members, attention, checklist,
+    };
+  }
+
   async rows(wid, where, params) {
     return (await this.q(`SELECT ${COLS} FROM project_rollups r JOIN projects pr ON pr.id = r.project_id WHERE r.workspace_id = $1 ${where} ORDER BY r.project_id`, [wid, ...params])).rows;
   }

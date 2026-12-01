@@ -48,9 +48,20 @@
   const roleName = (r) => t('org_role_' + r);
   const money = (c) => (Math.abs(c) / 100).toFixed(2);
 
+  // The organization lives in three screens (Structure, People, Plan and governance) and in the Dashboard. The older addresses
+  // still work: they forward to the matching screen. The numbers pages of one program or portfolio stay as drill downs.
   PM.views.organization = async function (wid, pid, kind) {
-    PM.shell('organization', '');
-    try { wid && kind === 'overview' ? await overviewPage(wid) : wid && pid && kind === 'portfolio' ? await portfolioPage(wid, pid) : wid && pid ? await programPage(wid, pid) : wid ? await detail(wid) : await home(); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; }
+    const OR = (PM.state.status && PM.state.status.org_roles) || [], home0 = PM.state.status && PM.state.status.org_id;
+    const first = OR.length && OR.every((r) => r === 'auditor') ? 'plan' : 'structure';
+    if (!wid) { if (home0 && OR.length) { location.replace(`#/organization/${home0}/${first}`); return; } PM.shell('organization', ''); try { await home(); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; } return; }
+    if (kind === 'overview') { location.replace('#/'); return; }
+    if (!kind) { location.replace(`#/organization/${wid}/${first}`); return; }
+    // a Project Manager has no organization screens, an Auditor reads the audit trail only
+    if (['structure', 'people', 'plan'].includes(kind) && OR.length && OR.every((r) => r === 'project_manager')) { location.replace('#/'); return; }
+    if (['structure', 'people'].includes(kind) && OR.length && OR.every((r) => r === 'auditor')) { location.replace(`#/organization/${wid}/plan`); return; }
+    if (['structure', 'people', 'plan'].includes(kind)) { try { await PM.orgUi[kind](wid, pid || undefined); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; } return; }
+    PM.shell('org_structure', '');
+    try { pid && kind === 'portfolio' ? await portfolioPage(wid, pid) : pid ? await programPage(wid, pid) : await PM.orgUi.structure(wid); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; }
   };
 
   async function home() {
@@ -65,68 +76,6 @@
     if ($('#orgNew')) $('#orgNew').onclick = async () => { try { const x = await PM.api('POST', '/api/orgs', { name: $('#orgName').value }); location.hash = '#/organization/' + x.id; } catch (e) { fail(e); } };
   }
 
-  async function detail(wid) {
-    const o = await PM.api('GET', `/api/orgs/${wid}`);
-    const admin = o.roles.includes('admin');
-    const m = await PM.api('GET', `/api/orgs/${wid}/members`);
-    let programs = []; try { programs = (await PM.api('GET', `/api/orgs/${wid}/programs`)).programs; } catch (e) { programs = []; }
-    let portfolios = []; try { portfolios = (await PM.api('GET', `/api/orgs/${wid}/portfolios`)).portfolios; } catch (e) { portfolios = []; }
-    const ent = o.plan === 'enterprise', isAdmin = o.roles.includes('admin'), canAudit = o.roles.some((x) => ['admin', 'auditor'].includes(x));
-    let audit = [], ai = null, scim = null;
-    if (ent && canAudit) { try { audit = (await PM.api('GET', `/api/orgs/${wid}/audit?limit=50`)).events; ai = await PM.api('GET', `/api/orgs/${wid}/ai-policy`); } catch (e) { audit = []; } }
-    if (ent && isAdmin) { try { scim = await PM.api('GET', `/api/orgs/${wid}/scim-token`); } catch (e) { scim = null; } }
-    const manage = o.roles.some((x) => ['admin', 'pmo_director'].includes(x));
-    const q = o.roles.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x)) ? (await PM.api('GET', `/api/orgs/${wid}/handovers`)).handovers : [];
-    const me = PM.state.user && PM.state.user.id;
-    let projs = []; if (o.roles.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x))) { try { projs = (await PM.api('GET', `/api/orgs/${wid}/projects`)).projects; } catch (e) { projs = []; } }
-    const pct = o.pool && o.pool.total ? Math.min(100, Math.round((o.pool.used / o.pool.total) * 100)) : 0;
-    const primary = (x) => ['admin', 'pmo_director', 'program_manager', 'auditor', 'viewer', 'project_manager'].find((r) => x.roles.includes(r));
-    const activePrograms = programs.filter((x) => x.status === 'active');
-    const roleSel = (x) => `<select data-role="${x.user_id}" aria-label="${esc(t('org_role'))}">${['admin', 'pmo_director', 'program_manager', 'project_manager', 'viewer', 'auditor'].map((r) => `<option value="${r}" ${primary(x) === r ? 'selected' : ''}>${roleName(r)}</option>`).join('')}</select>${activePrograms.length ? `<select data-prog="${x.user_id}" aria-label="${esc(t('org_programs'))}" ${primary(x) === 'program_manager' ? '' : 'hidden'}>${activePrograms.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>` : ''}`;
-    const members = m.members.map((x) => `<div class="row"><div class="grow"><b>${esc(x.name)}</b><div class="small muted">${esc(x.email)}</div></div>${admin ? roleSel(x) : `<span class="chip">${x.roles.map(roleName).join(', ')}</span>`}${admin || x.user_id === me ? `<button class="btn" data-rm="${x.user_id}">${x.user_id === me ? t('org_leave') : t('org_remove')}</button>` : ''}</div>`).join('');
-    const pending = admin && m.invites.length ? `<h4>${t('org_pending')}</h4>${m.invites.map((i) => `<div class="row"><div class="grow">${esc(i.email)} <span class="small muted">${roleName(i.role)}</span></div><button class="btn" data-rv="${i.id}">${t('org_revoke')}</button></div>`).join('')}` : '';
-    const inviteForm = admin ? `<div class="row wrap mt"><input id="inE" type="email" placeholder="${esc(t('org_email'))}"><select id="inR"><option value="project_manager">${roleName('project_manager')}</option><option value="viewer">${roleName('viewer')}</option><option value="admin">${roleName('admin')}</option><option value="pmo_director">${roleName('pmo_director')}</option>${ent ? `<option value="auditor">${roleName('auditor')}</option>` : ''}${portfolios.some((x) => x.status === 'active') ? `<option value="viewer_portfolio">${t('org_role_viewer_portfolio')}</option>` : ''}${programs.some((x) => x.status === 'active') ? `<option value="program_manager">${roleName('program_manager')}</option>` : ''}</select><select id="inP" hidden>${programs.filter((x) => x.status === 'active').map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><select id="inF" hidden>${portfolios.filter((x) => x.status === 'active').map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="btn primary" id="inGo">${t('org_invite')}</button></div>` : '';
-    const byMember = admin && o.by_member && o.by_member.length ? `<h4>${t('org_by_member')}</h4>${o.by_member.map((x) => `<div class="row"><div class="grow">${esc(x.name || '')}</div><span>${Math.round(x.units)}</span></div>`).join('')}` : '';
-    const overage = admin && o.pool ? `<h4>${t('org_overage')}</h4><div class="row wrap"><select id="ovP"><option value="stop" ${o.pool.policy === 'stop' ? 'selected' : ''}>${t('org_stop')}</option><option value="capped" ${o.pool.policy === 'capped' ? 'selected' : ''}>${t('org_capped')}</option></select><input id="ovC" type="number" min="0" value="${o.pool.overage_cap}" placeholder="${esc(t('org_cap'))}"><button class="btn" id="ovS">${t('org_save')}</button></div>` : '';
-    const pfs = portfolios.length || manage ? `<div class="card mt"><div class="card-head"><h3>${t('org_portfolios')}</h3></div>${portfolios.filter((x) => x.status === 'active').map((x) => `<a class="row" href="#/organization/${wid}/portfolio/${x.id}" style="text-decoration:none;color:inherit"><div class="grow"><b>${esc(x.name)}</b></div><span class="small muted">${t('org_programs_n', { n: x.programs })}</span>${icon('chev_r')}</a>`).join('')}${manage ? `<div class="row wrap mt"><input id="pfN" maxlength="80" placeholder="${esc(t('org_portfolio_name'))}"><button class="btn" id="pfGo">${t('org_new_portfolio')}</button></div>` : ''}</div>` : '';
-    const ovl = o.roles.some((x) => ['admin', 'pmo_director', 'viewer'].includes(x)) ? `<a class="card row mt" href="#/organization/${wid}/overview" style="text-decoration:none;color:inherit"><div class="grow"><b>${t('org_overview')}</b></div>${icon('chev_r')}</a>` : '';
-    const label = (a) => { const x = String(a).replace(/[._]/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); };
-    const sec = !isAdmin && !canAudit ? '' : !ent ? (isAdmin ? `<div class="card mt"><div class="card-head"><h3>${t('org_security')}</h3></div><p class="muted">${t('org_enterprise_only')}</p></div>` : '') : `<div class="card mt"><div class="card-head"><h3>${t('org_security')}</h3></div>
-      ${ai && isAdmin ? `<h4>${t('org_ai_policy')}</h4><div class="row wrap"><label class="row"><input type="checkbox" id="aiOn" ${ai.enabled ? 'checked' : ''}> ${t('org_ai_on')}</label><input id="aiCap" type="number" min="0" value="${ai.member_cap_units}" aria-label="${esc(t('org_member_cap'))}" placeholder="${esc(t('org_member_cap'))}"><button class="btn" id="aiSave">${t('org_save')}</button></div><p class="small muted">${t('org_member_cap')}</p>` : ''}
-      ${scim ? `<h4>${t('org_scim')}</h4><p class="small muted">${t('org_scim_hint')}</p><p class="small"><code>${esc(location.origin)}/scim/v2</code></p><div class="row wrap"><span class="chip ${scim.active ? 'green' : ''}">${scim.active ? t('org_scim_on') : t('org_scim_off')}</span><button class="btn" id="scMake">${scim.active ? t('org_scim_replace') : t('org_scim_make')}</button>${scim.active ? `<button class="btn" id="scRev">${t('org_scim_revoke')}</button>` : ''}</div><div id="scOut"></div>` : ''}
-      <h4>${t('org_audit')}</h4><div class="row wrap"><button class="btn" id="auX">${t('org_audit_export')}</button></div>
-      ${audit.length ? `<div class="table-wrap"><table><thead><tr><th>${t('org_col_time')}</th><th>${t('org_col_actor')}</th><th>${t('org_col_action')}</th></tr></thead><tbody>${audit.map((e) => `<tr><td class="small nowrap">${esc(new Date(e.created_at).toLocaleString())}</td><td>${esc(e.actor || '')}</td><td>${esc(label(e.action))} <span class="small muted">${esc(Object.entries(e.meta || {}).filter(([k]) => k !== 'via').map(([k, v]) => `${k}: ${v}`).join(', '))}</span></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${t('org_audit_empty')}</p>`}</div>`;
-    const prog = programs.length || manage ? `<div class="card mt"><div class="card-head"><h3>${t('org_programs')}</h3></div>${programs.filter((x) => x.status === 'active').map((x) => `<a class="row" href="#/organization/${wid}/program/${x.id}" style="text-decoration:none;color:inherit"><div class="grow"><b>${esc(x.name)}</b></div><span class="small muted">${t('org_projects_n', { n: x.projects })}</span>${icon('chev_r')}</a>`).join('')}${manage ? `<div class="row wrap mt"><input id="pgN" maxlength="80" placeholder="${esc(t('org_program_name'))}"><button class="btn" id="pgGo">${t('org_new_program')}</button></div>` : ''}</div>` : '';
-    const pmsList = m.members.filter((x) => x.roles.includes('project_manager'));
-    const wideRole = o.roles.some((x) => ['admin', 'pmo_director'].includes(x));
-    const projCard = o.roles.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x)) ? `<div class="card mt"><div class="card-head"><h3>${t('org_kpi_projects')}</h3>${o.roles.some((x) => ['pmo_director', 'program_manager'].includes(x)) ? `<button class="btn primary" id="orgNewProj">${t('new_project')}</button>` : ''}</div><p class="small muted">${t('org_assign_hint')}</p>${pmsList.length ? '' : `<p class="small muted">${t('org_no_pm')}</p>`}${projs.length ? `<div class="table-wrap"><table><thead><tr><th>${t('org_col_project')}</th><th>${t('gf_program')}</th><th>${t('gf_manager')}</th></tr></thead><tbody>${projs.map((x) => `<tr><td><a href="#/p/${x.id}/overview"><b>${esc(x.name)}</b></a></td><td><select data-pp="${x.id}" aria-label="${esc(t('gf_program'))}">${wideRole ? `<option value="">${t('gm_nopg')}</option>` : ''}${activePrograms.map((g) => `<option value="${g.id}" ${x.program_id === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></td><td><select data-pm="${x.id}" aria-label="${esc(t('gf_manager'))}">${x.manager_id ? '' : `<option value="">${t('gm_none')}</option>`}${pmsList.map((u) => `<option value="${u.user_id}" ${x.manager_id === u.user_id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${t('org_none_projects')}</p>`}</div>` : '';
-    const seats = `<div class="card mt"><div class="card-head"><h3>${t('org_seats')}</h3></div><p>${t('org_seats_used', { used: o.seats_used, total: o.seats })}</p>${admin ? `<div class="row wrap"><input id="stN" type="number" min="1" value="${o.seats}"><button class="btn" id="stS">${t('org_set_seats')}</button></div>` : ''}</div>`;
-    const pool = o.pool ? `<div class="card mt"><div class="card-head"><h3>${t('org_pool')}</h3></div><p>${t('org_pool_used', { used: Math.round(o.pool.used), total: Math.round(o.pool.total) })}</p><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${byMember}${overage}</div>` : '';
-    const queue = q.length || admin ? `<div class="card mt"><div class="card-head"><h3>${t('org_queue')}</h3></div>${q.length ? q.map((h) => `<div class="row wrap"><div class="grow"><b>${esc(h.project_name || '')}</b><div class="small muted">${t('org_from', { name: esc(h.from_name || '') })}</div></div><select data-to="${h.id}">${m.members.filter((x) => x.roles.includes('project_manager')).map((x) => `<option value="${x.user_id}">${esc(x.name)}</option>`).join('')}</select><button class="btn primary" data-ho="${h.id}">${t('org_hand')}</button></div>`).join('') : `<p class="muted">${t('org_queue_empty')}</p>`}</div>` : '';
-    const events = admin && o.events && o.events.length ? `<div class="card mt"><div class="card-head"><h3>${t('org_events')}</h3></div>${o.events.map((e) => `<div class="row small"><div class="grow">${esc(e.kind.replace('_', ' '))}</div><span>${Number(e.amount_cents) < 0 ? '-' : ''}${money(e.amount_cents)} ${esc(e.currency)}</span></div>`).join('')}</div>` : '';
-    $c().innerHTML = `<div class="page org-page"><a class="small" href="#/organization">${icon('chev_l')} ${t('org_title')}</a><div class="page-head"><div><h1>${esc(o.name)}</h1></div></div>
-      <div class="card"><div class="card-head"><h3>${t('org_members')}</h3></div>${members}${pending}${inviteForm}</div>${ovl}${pfs}${prog}${projCard}${admin ? seats : ''}${admin || o.roles.includes('pmo_director') ? pool : ''}${queue}${sec}${events}</div>`;
-    const go = async (fn) => { try { await fn(); await detail(wid); } catch (e) { fail(e); } };
-    document.querySelectorAll('[data-role]').forEach((s) => { const pg = document.querySelector(`[data-prog="${s.dataset.role}"]`); const send = () => go(() => PM.api('PUT', `/api/orgs/${wid}/members/${s.dataset.role}`, { role: s.value, program_id: s.value === 'program_manager' && pg ? Number(pg.value) : undefined })); s.onchange = () => { if (pg) pg.hidden = s.value !== 'program_manager'; if (s.value === 'program_manager' && !pg) { PM.toast(t('org_need_program'), 'err'); return; } send(); }; if (pg) pg.onchange = send; });
-    document.querySelectorAll('[data-pp]').forEach((sel) => { sel.onchange = async () => { try { await PM.api('PUT', `/api/orgs/${wid}/projects/${sel.dataset.pp}/program`, { program_id: sel.value ? Number(sel.value) : null }); PM.toast(t('org_assigned'), 'ok'); } catch (e) { fail(e); await detail(wid); } }; });
-    document.querySelectorAll('[data-pm]').forEach((sel) => { sel.onchange = async () => { if (!sel.value) return; try { await PM.api('PUT', `/api/orgs/${wid}/projects/${sel.dataset.pm}/manager`, { user_id: Number(sel.value) }); PM.toast(t('org_assigned'), 'ok'); } catch (e) { fail(e); await detail(wid); } }; });
-    if ($('#orgNewProj')) $('#orgNewProj').onclick = PM.newProjectDialog;
-    document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { const self = Number(b.dataset.rm) === me; if (!(await PM.confirmDlg({ title: self ? t('org_leave') : t('org_remove'), message: t(self ? 'org_confirm_leave' : 'org_confirm_remove'), ok: self ? t('org_leave') : t('org_remove'), danger: true }))) return; try { await PM.api('DELETE', `/api/orgs/${wid}/members/${b.dataset.rm}`); if (self) location.hash = '#/organization'; else await detail(wid); } catch (e) { fail(e); } }; });
-    document.querySelectorAll('[data-rv]').forEach((b) => { b.onclick = () => go(() => PM.api('DELETE', `/api/orgs/${wid}/invites/${b.dataset.rv}`)); });
-    document.querySelectorAll('[data-ho]').forEach((b) => { b.onclick = () => go(() => PM.api('POST', `/api/orgs/${wid}/handovers/${b.dataset.ho}/transfer`, { user_id: Number(document.querySelector(`[data-to="${b.dataset.ho}"]`).value) })); });
-    if ($('#inR')) $('#inR').onchange = () => { $('#inP').hidden = $('#inR').value !== 'program_manager'; $('#inF').hidden = $('#inR').value !== 'viewer_portfolio'; };
-    if ($('#inGo')) $('#inGo').onclick = () => go(() => { const r = $('#inR').value; return PM.api('POST', `/api/orgs/${wid}/invites`, { email: $('#inE').value, role: r === 'viewer_portfolio' ? 'viewer' : r, program_id: r === 'program_manager' ? Number($('#inP').value) : undefined, portfolio_id: r === 'viewer_portfolio' ? Number($('#inF').value) : undefined }); });
-    if ($('#aiSave')) $('#aiSave').onclick = () => go(() => PM.api('PUT', `/api/orgs/${wid}/ai-policy`, { enabled: $('#aiOn').checked, member_cap_units: Number($('#aiCap').value) || 0 }));
-    if ($('#scMake')) $('#scMake').onclick = async () => { try { const r = await PM.api('POST', `/api/orgs/${wid}/scim-token`); $('#scOut').innerHTML = `<p class="small">${t('org_scim_once')}</p><p><code style="user-select:all;word-break:break-all">${esc(r.token)}</code></p>`; } catch (e) { fail(e); } };
-    if ($('#scRev')) $('#scRev').onclick = () => go(() => PM.api('DELETE', `/api/orgs/${wid}/scim-token`));
-    if ($('#auX')) $('#auX').onclick = async () => { try { const r = await PM.api('GET', `/api/orgs/${wid}/audit/export`); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv' })); a.download = r.filename; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { fail(e); } };
-    if ($('#pfGo')) $('#pfGo').onclick = () => go(() => PM.api('POST', `/api/orgs/${wid}/portfolios`, { name: $('#pfN').value }));
-    if ($('#pgGo')) $('#pgGo').onclick = () => go(() => PM.api('POST', `/api/orgs/${wid}/programs`, { name: $('#pgN').value }));
-    if ($('#stS')) $('#stS').onclick = () => go(() => PM.api('PUT', `/api/orgs/${wid}/seats`, { seats: Number($('#stN').value) }));
-    if ($('#ovS')) $('#ovS').onclick = () => go(() => PM.api('PUT', `/api/orgs/${wid}/overage`, { policy: $('#ovP').value, cap_units: Number($('#ovC').value) }));
-  }
-
-
   // Compact multi currency total: one currency stays a big number, several become a tidy stacked list (top 3, rest folded).
   function valueHtml(by) {
     const cs = Object.keys(by || {}).filter((c) => Number(by[c]) || Number(by[c]) === 0).sort((a, b) => by[b] - by[a]);
@@ -140,17 +89,19 @@
 
   async function programPage(wid, pid) {
     const d = await PM.api('GET', `/api/orgs/${wid}/programs/${pid}/dashboard`);
-    const back = `<a class="small" href="#/organization/${wid}">${icon('chev_l')} ${t('org_title')}</a>`;
+    const back = `<a class="small" href="#/organization/${wid}/structure">${icon('chev_l')} ${t('os_title')}</a>`;
     if (d.restricted) { $c().innerHTML = `<div class="page org-page">${back}<div class="page-head"><div><h1>${esc(d.name)}</h1></div></div><div class="card"><p>${t('org_restricted', { n: d.project_count })}</p></div></div>`; return; }
-    const T = d.totals, kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
+    const T = d.totals, kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-metric);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
     const val = valueHtml(T.value_by_currency);
     const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `<span class="org-hc">${PM.healthChip(h)}<b>${T.health[h]}</b></span>`).join('');
     const rows = d.projects.map((p) => `<tr><td><a href="#/p/${p.id}/overview"><b>${esc(p.name)}</b></a></td><td>${PM.healthChip(p.health)}</td><td>${p.progress == null ? '' : p.progress + '%'}</td><td>${p.overdue}</td><td>${esc(p.forecast_end || '')}</td></tr>`).join('');
     let place = '';
-    let all = [], progs = [];
-    try { all = (await PM.api('GET', `/api/orgs/${wid}/projects`)).projects; progs = (await PM.api('GET', `/api/orgs/${wid}/programs`)).programs.filter((x) => x.status === 'active'); } catch (e) { all = []; }
+    let all = [], progs = [], myRoles = [];
+    try { myRoles = (await PM.api('GET', `/api/orgs/${wid}`)).roles; } catch (e) { myRoles = []; }
+    // placing projects is for the roles that manage them, a Viewer only reads the numbers
+    if (myRoles.some((x) => ['admin', 'pmo_director', 'program_manager'].includes(x))) { try { all = (await PM.api('GET', `/api/orgs/${wid}/projects`)).projects; progs = (await PM.api('GET', `/api/orgs/${wid}/programs`)).programs.filter((x) => x.status === 'active'); } catch (e) { all = []; } }
     let structure = false, ports = [];
-    try { structure = (await PM.api('GET', `/api/orgs/${wid}`)).roles.some((x) => ['admin', 'pmo_director'].includes(x)); if (structure) ports = (await PM.api('GET', `/api/orgs/${wid}/portfolios`)).portfolios.filter((x) => x.status === 'active'); } catch (e) { structure = false; }
+    try { structure = myRoles.some((x) => ['admin', 'pmo_director'].includes(x)); if (structure) ports = (await PM.api('GET', `/api/orgs/${wid}/portfolios`)).portfolios.filter((x) => x.status === 'active'); } catch (e) { structure = false; }
     const manage = all.length || progs.length;
     const cur = progs.find((x) => x.id === Number(pid));
     const pfSel = structure ? `<div class="card mt"><div class="card-head"><h3>${t('org_portfolio')}</h3></div><div class="row wrap"><select id="pgF"><option value="">${t('org_no_program')}</option>${ports.map((x) => `<option value="${x.id}" ${cur && cur.portfolio_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="btn" id="pgFGo">${t('org_add')}</button></div></div>` : '';
@@ -164,7 +115,7 @@
     if ($('#pgCl')) $('#pgCl').onclick = async () => { if (!(await PM.confirmDlg({ title: t('org_close_program'), message: t('org_close_confirm'), ok: t('org_close_program'), danger: true }))) return; try { await PM.api('DELETE', `/api/orgs/${wid}/programs/${pid}`); location.hash = '#/organization/' + wid; } catch (e) { fail(e); } };
   }
 
-  const kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
+  const kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-metric);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
   const totalsHtml = (T) => {
     const val = valueHtml(T.value_by_currency);
     const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `<span class="org-hc">${PM.healthChip(h)}<b>${T.health[h]}</b></span>`).join('');
@@ -173,14 +124,8 @@
   };
   const childTable = (title, rows, href) => rows.length ? `<div class="card mt"><div class="card-head"><h3>${title}</h3></div><div class="table-wrap"><table><thead><tr><th>${t('org_col_name')}</th><th>${t('org_col_health')}</th><th>${t('org_col_progress')}</th><th>${t('org_col_overdue')}</th><th>${t('org_kpi_projects')}</th></tr></thead><tbody>${rows.map((c) => { const T = c.totals, h = T.health.red ? 'red' : T.health.amber ? 'amber' : 'green'; return `<tr><td><a href="${href(c)}"><b>${esc(c.name)}</b></a></td><td>${T.active ? PM.healthChip(h) : ''}</td><td>${T.progress}%</td><td>${T.overdue}</td><td>${T.projects}</td></tr>`; }).join('')}</tbody></table></div></div>` : '';
   const projectTable = (title, list) => list.length ? `<div class="card mt"><div class="card-head"><h3>${title}</h3></div><div class="table-wrap"><table><thead><tr><th>${t('org_col_project')}</th><th>${t('org_col_health')}</th><th>${t('org_col_progress')}</th><th>${t('org_col_overdue')}</th><th>${t('org_col_end')}</th></tr></thead><tbody>${list.map((p) => `<tr><td><a href="#/p/${p.id}/overview"><b>${esc(p.name)}</b></a></td><td>${PM.healthChip(p.health)}</td><td>${p.progress == null ? '' : p.progress + '%'}</td><td>${p.overdue}</td><td>${esc(p.forecast_end || '')}</td></tr>`).join('')}</tbody></table></div></div>` : '';
-  const head = (wid, name, back) => `<a class="small" href="${back || '#/organization/' + wid}">${icon('chev_l')} ${back ? t('org_overview') : t('org_title')}</a><div class="page-head"><div><h1>${esc(name)}</h1></div></div>`;
+  const head = (wid, name) => `<a class="small" href="#/organization/${wid}/structure">${icon('chev_l')} ${t('os_title')}</a><div class="page-head"><div><h1>${esc(name)}</h1></div></div>`;
 
-  async function overviewPage(wid) {
-    const d = await PM.api('GET', `/api/orgs/${wid}/overview`);
-    if (d.restricted) { $c().innerHTML = `<div class="page org-page">${head(wid, t('org_overview'))}<div class="card"><p>${t('org_restricted_org', { n: d.project_count })}</p></div></div>`; return; }
-    $c().innerHTML = `<div class="page org-page">${head(wid, t('org_overview'))}${totalsHtml(d.totals)}
-      ${childTable(t('org_portfolios'), d.portfolios, (c) => `#/organization/${wid}/portfolio/${c.id}`)}${childTable(t('org_not_in_portfolio'), d.programs, (c) => `#/organization/${wid}/program/${c.id}`)}${projectTable(t('org_unplaced_projects'), d.unplaced.projects)}</div>`;
-  }
   async function portfolioPage(wid, id) {
     const d = await PM.api('GET', `/api/orgs/${wid}/portfolios/${id}/dashboard`);
     if (d.restricted) { $c().innerHTML = `<div class="page org-page">${head(wid, d.name)}<div class="card"><p>${t('org_restricted', { n: d.project_count })}</p></div></div>`; return; }

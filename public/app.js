@@ -378,11 +378,50 @@
     try { S.projects = (await api('GET', '/api/projects')).projects; S.projectsOk = true; S.projectsAt = Date.now(); return true; }
     catch (e) { S.projectsOk = false; if (S.projectsAt === undefined) throw e; return false; }
   }
+
+  // The way back up for a project inside a program: Organization name / Program name. A person with an organization role gets a
+  // link to the Structure screen, a Project Manager sees the same words without a link.
+  function projCrumb(p) {
+    const o = p && p.org; if (!o || !o.program) return '';
+    const st = S.status || {}, OR = st.org_roles || [], link = st.org_id && OR.some((r) => r !== 'project_manager' && r !== 'auditor');
+    const org = st.org_id && Number(st.org_id) === Number(o.id) ? st.org_name : t('nav_org');
+    const part = (txt) => (link ? `<a href="#/organization/${o.id}/structure">${esc(txt)}</a>` : `<span>${esc(txt)}</span>`);
+    return `<nav class="proj-crumb small muted" aria-label="${esc(t('nav_org'))}">${part(org || t('nav_org'))} / ${part(o.program)}</nav>`;
+  }
+  // ---------- organization menu ----------
+  // A person with organization roles gets a short section: Structure, People and Plan and governance. Each role sees only the
+  // entries that make sense for it, and a count shows on the Dashboard and Structure when something needs the person to act.
+  const orgPages = () => {
+    const OR = (S.status && S.status.org_roles) || [];
+    const out = [];
+    if (OR.some((r) => r !== 'auditor' && r !== 'project_manager')) out.push(['org_structure', 'structure', 'cols', 'nav_org_structure'], ['org_people', 'people', 'user', 'nav_org_people']);
+    if (OR.some((r) => ['admin', 'pmo_director', 'auditor'].includes(r))) out.push(['org_plan', 'plan', 'gear', 'nav_org_plan']);
+    return out;
+  };
+  const orgBadgeHtml = () => (S.orgBadge ? `<span class="badge-count" data-org-badge>${S.orgBadge}</span>` : '<span data-org-badge hidden></span>');
+  function orgNav(active) {
+    const st = S.status;
+    if (!st || !st.org) return '';
+    const pages = st.org_id ? orgPages() : [];
+    if (!pages.length) return `<a href="#/organization" class="${active === 'organization' ? 'active' : ''}">${icon('user')}${t('nav_org')}</a>`;
+    return `<div class="nav-title">${t('nav_org')}</div>${pages.map(([key, path, ic, label]) => `<a href="#/organization/${st.org_id}/${path}" class="${active === key ? 'active' : ''}">${icon(ic)}<span class="grow">${t(label)}</span>${path === 'structure' ? orgBadgeHtml() : ''}</a>`).join('')}`;
+  }
+  // The count of things waiting on the person comes from the structure endpoint and is asked again at most once a minute.
+  async function refreshOrgBadge(force) {
+    const st = S.status, OR = (st && st.org_roles) || [];
+    if (!st || !st.org_id || !OR.some((r) => ['admin', 'pmo_director', 'program_manager'].includes(r))) return;
+    if (!force && S.orgBadgeAt && Date.now() - S.orgBadgeAt < 60000) return paintOrgBadge();
+    S.orgBadgeAt = Date.now();
+    try { S.orgBadge = (await api('GET', `/api/orgs/${st.org_id}/structure`)).attention.total || 0; } catch (e) { return; }
+    paintOrgBadge();
+  }
+  function paintOrgBadge() { $$('[data-org-badge]').forEach((b) => { b.textContent = S.orgBadge || ''; b.hidden = !S.orgBadge; b.className = S.orgBadge ? 'badge-count' : ''; }); }
+  PM.orgBadge = { refresh: refreshOrgBadge };
   function shell(active, content, projHead) {
     // organization roles decide which entries make sense. Viewer and Auditor only read, an Auditor has no project work, and a PMO Director, Program Manager, Viewer or Auditor has no plan of their own to pay for.
     const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r)), noBill = OR.length > 0 && OR.every((r) => ['pmo_director', 'program_manager', 'viewer', 'auditor'].includes(r));
     $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
-      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}${t('nav_dashboard')}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${noBill ? '' : `<a href="#/billing" class="${active === 'billing' ? 'active' : ''}">${icon('coin')}${t('nav_billing')}</a>`}${S.status && S.status.org ? `<a href="#/organization" class="${active === 'organization' ? 'active' : ''}">${icon('user')}${t('nav_org')}</a>` : ''}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
+      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}<span class="grow">${t('nav_dashboard')}</span>${orgBadgeHtml()}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${noBill ? '' : `<a href="#/billing" class="${active === 'billing' ? 'active' : ''}">${icon('coin')}${t('nav_billing')}</a>`}${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
       <div class="spacer"></div>
       <div class="side-prefs">
         <div class="pref"><span class="pref-ic">${icon(S.theme === 'dark' ? 'moon' : 'sun')}</span><span class="grow">${t('dark_mode')}</span><button type="button" class="tgl ${S.theme === 'dark' ? 'on' : ''}" id="themeBtn" role="switch" aria-checked="${S.theme === 'dark'}" aria-label="${t('dark_mode')}" data-tip="${t('dark_mode')}"><i>${icon(S.theme === 'dark' ? 'moon' : 'sun')}</i></button></div>
@@ -410,6 +449,7 @@
     fab.onclick = () => setNav(false);
     hideBtn.onclick = () => setNav(mob() ? true : !shellEl.classList.contains('nav-off'));
     railTips(shellEl.classList.contains('nav-off'));
+    refreshOrgBadge();
     $$('.sidebar a', shellEl).forEach((a) => a.addEventListener('click', () => shellEl.classList.remove('nav-open')));
     projectFlyout();
     $('#themeBtn').onclick = () => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' });
@@ -532,7 +572,7 @@
     $('#newProj').onclick = newProjectDialog;
   };
 
-  function newProjectDialog() {
+  function newProjectDialog(opts) {
     let files = [];
     const m = modal({ title: t('new_project'), size: 'lg', body: `<form id="npForm" class="col gap-lg"><label class="f">${t('project_name')}<input type="text" id="npName" required placeholder="${t('project_name_ph')}"></label>
       <div><div style="font-weight:var(--fw);margin-bottom:4px">${t('attach_docs')}</div><div class="small muted" style="margin-bottom:8px">${t('attach_docs_hint')}</div><div id="npDrop"></div><div class="filelist" id="npFiles"></div></div>
@@ -553,6 +593,7 @@
         const wide = OR.includes('pmo_director');
         orgCtx = { wid };
         m.$('#npOrg').innerHTML = `<div class="grid g2"><label class="f">${t('gf_program')}<select id="npProg">${wide ? `<option value="">${t('gm_nopg')}</option>` : ''}${progs.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label><label class="f">${t('gf_manager')}<select id="npMgr"><option value="">${t('np_mgr_none')}</option>${pms.map((x) => `<option value="${x.user_id}">${esc(x.name)}</option>`).join('')}</select></label></div>`;
+        if (opts && opts.program_id && m.$('#npProg')) m.$('#npProg').value = String(opts.program_id);
       } catch (e) { orgCtx = null; }
     })();
     const go = async () => {
@@ -636,7 +677,7 @@
       const big = d === 0 ? t('end_counter_today') : String(Math.abs(d));
       return `<div class="endctr ${cls}" data-tip="${esc(tip)}" role="status" aria-label="${esc(tip)}"><b>${big}</b><span>${d === 0 ? '' : d < 0 ? t('end_counter_past') : t('end_counter_left')}</span></div>`;
     };
-    const head = `<div class="proj-head"><div class="proj-title">${p.client_logo ? `<img class="logo" src="${esc(p.client_logo)}" alt="" decoding="async">` : ''}<h1>${esc(p.name)}</h1>${PM.statusChip(p)}<span class="muted small">${esc(p.client || '')}</span><span class="grow"></span>${projLinks(p)}${endCounter(p)}${p.analyzing ? `<span class="chip blue">${PM.loader.html({ size: 'sm' })}${t('analyzing')}</span>` : ''}</div>
+    const head = `<div class="proj-head">${projCrumb(p)}<div class="proj-title">${p.client_logo ? `<img class="logo" src="${esc(p.client_logo)}" alt="" decoding="async">` : ''}<h1>${esc(p.name)}</h1>${PM.statusChip(p)}<span class="muted small">${esc(p.client || '')}</span><span class="grow"></span>${projLinks(p)}${endCounter(p)}${p.analyzing ? `<span class="chip blue">${PM.loader.html({ size: 'sm' })}${t('analyzing')}</span>` : ''}</div>
       <div class="tabs-wrap"><button class="tabs-nav nl" type="button" tabindex="-1" aria-hidden="true" title="${esc(t('tabs_prev'))}">${icon('chev_l')}</button><div class="tabs">${TABS.map(([k, ic]) => `<a class="tab ${k === tab ? 'active' : ''}" href="#/p/${id}/${k}">${icon(ic)}${t('tab_' + k)}${badge(k)}</a>`).join('')}</div><button class="tabs-nav nr" type="button" tabindex="-1" aria-hidden="true" title="${esc(t('tabs_next'))}">${icon('chev_l', 'mir')}</button></div>${p.status === 'closed' && tab !== 'closure' ? `<div class="banner cl-head-note" role="status"><span class="grow">${t('cl_banner_head')}</span><a class="btn sm" href="#/p/${id}/closure">${t('cl_banner_go')}</a></div>` : ''}</div>`;
     if (soft) $('#main > .proj-head').outerHTML = head; else shell('', spot(), head);
     const view = PM.views['tab_' + tab];
@@ -700,7 +741,7 @@
   async function dispatch(parts, qs, soft) {
     if (!parts.length) { const OR = (S.status && S.status.org_roles) || []; if (OR.length && OR.every((r) => r === 'auditor')) { location.hash = '#/organization'; return; } return PM.views.dashboard(); }
     if (parts[0] === 'billing') { S.project = null; return PM.views.billing(); }
-    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, parts[3] ? Number(parts[3]) : null, parts[2] || null); }
+    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, ['structure', 'people', 'plan'].includes(parts[2]) ? parts[3] || null : parts[3] ? Number(parts[3]) : null, parts[2] || null); }
     if (parts[0] === 'support') { S.project = null; return PM.views.support(parts[1] ? Number(parts[1]) : null); }
     if (parts[0] === 'brand') { S.project = null; return PM.views.brand(); }
     if (parts[0] === 'projects') { S.project = null; return PM.views.projects(); }

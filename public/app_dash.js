@@ -12,6 +12,40 @@
   const tip = (html) => `data-tip="${esc(html)}"`;
   let firstPaint = true; // the entrance sequence plays once per visit to the page
 
+  // Organization menu and the organization overview widget. These live here because the menu and the Dashboard load first.
+  Object.assign(PM.I18N.en, {
+    nav_org_structure: 'Structure', nav_org_people: 'People', nav_org_plan: 'Plan and governance',
+    ow_title: 'Organization overview', ow_setup: 'Set up your organization', ow_setup_n: '{n} of 4 done',
+    ow_s_team: 'Invite your team', ow_s_team_d: 'Invite a PMO Director, Program Managers and Project Managers.', ow_s_team_c: 'Invite people',
+    ow_s_program: 'Create a program', ow_s_program_d: 'A program groups related projects under one lead.', ow_s_program_c: 'Add a program',
+    ow_s_place: 'Place every project', ow_s_place_d: 'Put each project in a program so it rolls up.', ow_s_place_c: 'Place projects',
+    ow_s_mgr: 'Give each project a manager', ow_s_mgr_d: 'Every project needs one Project Manager.', ow_s_mgr_c: 'Choose managers',
+    ow_attention: 'Needs attention', ow_none: 'Nothing needs your attention right now.', ow_review: 'Review', ow_place: 'Place', ow_choose: 'Choose', ow_handover: 'Hand over',
+    ow_a_unplaced: '{n} projects are not in a program', ow_a_unplaced_1: '1 project is not in a program',
+    ow_a_nomgr: '{n} projects have no Project Manager', ow_a_nomgr_1: '1 project has no Project Manager',
+    ow_a_handover: '{n} projects wait for a new manager', ow_a_handover_1: '1 project waits for a new manager',
+    ow_a_red: '{n} projects are at risk', ow_a_red_1: '1 project is at risk',
+    ow_a_nolead: '{n} programs have no Program Manager', ow_a_nolead_1: '1 program has no Program Manager',
+    ow_programs: 'Programs', ow_open: 'Open Structure', ow_t_programs: 'Programs', ow_t_projects: 'Projects', ow_t_people: 'People', ow_t_attention: 'Needs attention',
+    ow_counts_only: 'Your role manages the structure and does not read project numbers.', ow_no_programs: 'No programs yet.', ow_n_projects: '{n} projects', ow_n_projects_1: '1 project', ow_no_lead: 'No Program Manager yet',
+  });
+  Object.assign(PM.I18N.ar, {
+    nav_org_structure: 'الهيكل', nav_org_people: 'الأشخاص', nav_org_plan: 'الخطة والحوكمة',
+    ow_title: 'نظرة عامة على المؤسسة', ow_setup: 'جهّز مؤسستك', ow_setup_n: 'تم {n} من 4',
+    ow_s_team: 'ادعُ فريقك', ow_s_team_d: 'ادعُ مدير مكتب المشاريع ومديري البرامج ومديري المشاريع.', ow_s_team_c: 'دعوة أشخاص',
+    ow_s_program: 'أنشئ برنامجا', ow_s_program_d: 'يجمع البرنامج المشاريع المتقاربة تحت قيادة واحدة.', ow_s_program_c: 'إضافة برنامج',
+    ow_s_place: 'ضع كل مشروع في مكانه', ow_s_place_d: 'ضع كل مشروع في برنامج ليظهر في الأرقام المجمعة.', ow_s_place_c: 'وضع المشاريع',
+    ow_s_mgr: 'عيّن مديرا لكل مشروع', ow_s_mgr_d: 'يحتاج كل مشروع إلى مدير مشروع واحد.', ow_s_mgr_c: 'اختيار المديرين',
+    ow_attention: 'يحتاج إلى انتباهك', ow_none: 'لا شيء يحتاج إلى انتباهك الآن.', ow_review: 'مراجعة', ow_place: 'وضع', ow_choose: 'اختيار', ow_handover: 'تسليم',
+    ow_a_unplaced: '{n} مشاريع ليست في أي برنامج', ow_a_unplaced_1: 'مشروع واحد ليس في أي برنامج',
+    ow_a_nomgr: '{n} مشاريع بلا مدير مشروع', ow_a_nomgr_1: 'مشروع واحد بلا مدير مشروع',
+    ow_a_handover: '{n} مشاريع تنتظر مديرا جديدا', ow_a_handover_1: 'مشروع واحد ينتظر مديرا جديدا',
+    ow_a_red: '{n} مشاريع في خطر', ow_a_red_1: 'مشروع واحد في خطر',
+    ow_a_nolead: '{n} برامج بلا مدير برنامج', ow_a_nolead_1: 'برنامج واحد بلا مدير برنامج',
+    ow_programs: 'البرامج', ow_open: 'فتح الهيكل', ow_t_programs: 'البرامج', ow_t_projects: 'المشاريع', ow_t_people: 'الأشخاص', ow_t_attention: 'يحتاج إلى انتباه',
+    ow_counts_only: 'دورك يدير الهيكل ولا يطلع على أرقام المشاريع.', ow_no_programs: 'لا توجد برامج بعد.', ow_n_projects: '{n} مشاريع', ow_n_projects_1: 'مشروع واحد', ow_no_lead: 'لا يوجد مدير برنامج بعد',
+  });
+
   // ---------------- chart helpers ----------------
   const empty = (msg) => `<div class="empty small">${esc(msg || t('nothing_here'))}</div>`;
   // One row layout for every list widget: title, meta line, optional action buttons, value and sub line on the end side
@@ -307,6 +341,50 @@
       },
     },
 
+
+    // The organization overview: setup steps, what needs attention and the programs. It reads one role aware endpoint, so the
+    // Admin sees counts only and a PMO Director, Program Manager or Viewer also sees health and progress where the role allows.
+    org: {
+      size: 'l', title: 'ow_title', only: () => orgLevel(['admin', 'pmo_director', 'program_manager', 'viewer']),
+      render(body) {
+        const wid = S.status && S.status.org_id;
+        if (!wid) { body.innerHTML = empty(); return { csv: () => [] }; }
+        let sheet = [];
+        body.innerHTML = `<div class="skel-list">${PM.skeleton ? PM.skeleton.list(3) : ''}</div>`;
+        const pl = (n, k) => t(n === 1 ? k + '_1' : k, { n });
+        api('GET', `/api/orgs/${wid}/structure`).then((d) => {
+          if (!body.isConnected) return;
+          const A = d.attention, C = d.checklist, done = C ? Object.values(C).filter(Boolean).length : 4;
+          const base = `#/organization/${wid}`;
+          const steps = C ? [
+            ['team', C.team, 'ow_s_team', `${base}/people`], ['program', C.program, 'ow_s_program', `${base}/structure`],
+            ['place', C.placed, 'ow_s_place', `${base}/structure`], ['mgr', C.managers, 'ow_s_mgr', `${base}/structure`],
+          ] : [];
+          const setup = C && done < 4 ? `<section class="ow-setup"><div class="row wrap"><h3 class="grow">${esc(t('ow_setup'))}</h3><span class="chip blue">${esc(t('ow_setup_n', { n: done }))}</span></div>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${done * 25}"><i style="width:${done * 25}%"></i></div>
+            <div class="ow-steps">${steps.map(([k, ok, key, href]) => `<div class="ow-step ${ok ? 'done' : ''}"><div class="row"><span class="ow-ind" aria-hidden="true">${ok ? icon('check') : ''}</span><b>${esc(t(key))}</b></div><div class="small muted">${esc(t(key + '_d'))}</div>${ok ? '' : `<a class="btn sm primary" href="${href}">${esc(t(key + '_c'))}</a>`}</div>`).join('')}</div></section>` : '';
+          const att = [
+            [A.unplaced, 'ow_a_unplaced', 'ow_place', `${base}/structure`, 'amber'], [A.no_manager, 'ow_a_nomgr', 'ow_choose', `${base}/structure`, 'amber'],
+            [A.handovers, 'ow_a_handover', 'ow_handover', `${base}/people/handover`, 'red'], [A.red, 'ow_a_red', 'ow_review', `${base}/structure`, 'red'], [A.no_lead, 'ow_a_nolead', 'ow_choose', `${base}/people`, 'amber'],
+          ].filter((x) => x[0] > 0);
+          const tile = (l, v, tone) => `<div class="ow-tile ${tone || ''}"><div class="small muted">${esc(l)}</div><div class="ow-v">${v}</div></div>`;
+          const tiles = `<div class="ow-tiles">${tile(t('ow_t_programs'), d.programs.length)}${tile(t('ow_t_projects'), d.projects.length)}${tile(t('ow_t_people'), d.members)}${tile(t('ow_t_attention'), A.total, A.total ? 'bad' : '')}</div>`;
+          const attHtml = `<section class="ow-box"><h3>${esc(t('ow_attention'))}</h3>${att.length ? att.map(([n, k, cta, href, tone]) => `<div class="ow-att"><i class="ow-dot ${tone}" aria-hidden="true"></i><span class="grow">${esc(pl(n, k))}</span><a class="btn sm" href="${href}">${esc(t(cta))}</a></div>`).join('') : `<p class="muted small">${esc(t('ow_none'))}</p>`}</section>`;
+          const avg = (l) => { const v = l.filter((p) => p.progress != null).map((p) => p.progress); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+          const worst = (l) => (l.some((p) => p.health === 'red') ? 'red' : l.some((p) => p.health === 'amber') ? 'amber' : l.some((p) => p.health === 'green') ? 'green' : null);
+          const progRows = d.programs.map((g) => {
+            const ps = d.projects.filter((p) => p.program_id === g.id), pr = g.numbers ? avg(ps) : null, h = g.numbers ? worst(ps) : null;
+            sheet.push([g.name, g.managers.map((m) => m.name).join(', '), ps.length, pr == null ? '' : pr, h || '']);
+            const href = g.numbers ? `${base}/program/${g.id}` : `${base}/structure`;
+            return `<a class="ow-prog" href="${href}"><span class="grow"><b>${esc(g.name)}</b><span class="small muted">${esc(g.managers.length ? g.managers.map((m) => m.name).join(', ') : t('ow_no_lead'))}</span></span><span class="small muted">${esc(pl(ps.length, 'ow_n_projects'))}</span>${pr == null ? '' : `<span class="ow-bar"><span class="progress"><i style="width:${pr}%"></i></span><span class="small muted">${pr}%</span></span>`}${h ? PM.healthChip(h) : ''}</a>`;
+          }).join('');
+          const progHtml = `<section class="ow-box"><div class="row wrap"><h3 class="grow">${esc(t('ow_programs'))}</h3><a class="btn sm" href="${base}/structure">${esc(t('ow_open'))}</a></div>${progRows || `<p class="muted small">${esc(t('ow_no_programs'))}</p>`}${d.can.numbers ? '' : `<p class="small muted">${esc(t('ow_counts_only'))}</p>`}</section>`;
+          body.innerHTML = `<div class="ow">${setup}${tiles}<div class="ow-cols">${attHtml}${progHtml}</div></div>`;
+          if (PM.ui && PM.ui.refresh) PM.ui.refresh(body);
+        }).catch((e) => { if (body.isConnected) body.innerHTML = empty(e.message); });
+        return { csv: () => [[t('gf_program'), t('gf_manager'), t('gm_projects'), t('progress'), t('health')], ...sheet] };
+      },
+    },
     // The PMO dashboard: every program and every project of the organization, with drill down to each.
     pmo: {
       size: 'l', title: 'w_pmo', only: () => orgLevel(['pmo_director']),
@@ -321,14 +399,14 @@
         const mgrs = new Set(P.map((p) => p.manager_id).filter(Boolean)).size;
         const red = P.filter((p) => p.stats.health === 'red').length, late = P.reduce((a, p) => a + (p.stats.overdue || 0), 0), rev = P.reduce((a, p) => a + (p.stats.pendingItems || 0) + (p.stats.pendingInbox || 0), 0);
         const loose = progs.get(0) ? progs.get(0).n : 0;
-        const tile = (l, v, tone) => `<div class="card pmo-tile"><div class="small muted">${esc(l)}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)" class="${tone || ''}">${v}</div></div>`;
+        const tile = (l, v, tone) => `<div class="card pmo-tile"><div class="small muted">${esc(l)}</div><div style="font-size:var(--fs-metric);font-weight:var(--fw)" class="${tone || ''}">${v}</div></div>`;
         const hchips = (h) => ['red', 'amber', 'green'].filter((x) => h[x]).map((x) => `${PM.healthChip(x)} ${h[x]}`).join(' ') || '<span class="muted">-</span>';
         const progRow = (o) => `<tr${o.id && wid ? ` style="cursor:pointer" data-go="#/organization/${wid}/program/${o.id}"` : ''}><td><b>${esc(o.name)}</b></td><td>${o.n}</td><td>${o.n ? Math.round(o.prog / o.n) + '%' : '-'}</td><td>${hchips(o.h)}</td><td class="${o.late ? 'bad' : ''}">${o.late}</td><td>${o.review || ''}</td></tr>`;
         const sorted = [...progs.values()].sort((a, b) => (!a.id) - (!b.id) || a.name.localeCompare(b.name));
         const rows = [...P].sort((a, b) => ({ red: 0, amber: 1, green: 2 }[a.stats.health] ?? 3) - ({ red: 0, amber: 1, green: 2 }[b.stats.health] ?? 3) || a.name.localeCompare(b.name)).map((p) => `<tr style="cursor:pointer" data-go="#/p/${p.id}/overview"><td><b>${esc(p.name)}</b></td><td>${esc(p.program || t('gm_nopg'))}</td><td>${esc(p.manager || t('gm_none'))}</td><td>${PM.healthChip(p.stats.health)}</td><td style="min-width:120px"><div class="small">${p.stats.progress}%</div><div class="progress"><i style="width:${p.stats.progress}%"></i></div></td><td class="${p.stats.overdue ? 'bad' : ''}">${p.stats.overdue}</td></tr>`).join('');
         body.innerHTML = `<div class="grid g4">${tile(t('pmo_programs'), '<span id="pmoPn">' + sorted.filter((o) => o.id).length + '</span>')}${tile(t('gm_projects'), P.length)}${tile(t('pmo_managers'), mgrs)}${tile(t('gm_risk'), red, red ? 'bad' : '')}</div>
           <div class="grid g4 mt">${tile(t('gm_late'), late, late ? 'bad' : '')}${tile(t('gm_review'), rev)}${tile(t('gm_nopg'), loose)}</div>
-          <div class="row wrap mt">${wid ? `<a class="btn" href="#/organization/${wid}">${esc(t('pmo_manage'))}</a><a class="btn" href="#/organization/${wid}/overview">${esc(t('pmo_overview'))}</a>` : ''}<button class="btn primary" data-newproj="1">${esc(t('new_project'))}</button></div>
+          <div class="row wrap mt">${wid ? `<a class="btn" href="#/organization/${wid}/structure">${esc(t('pmo_manage'))}</a>` : ''}<button class="btn primary" data-newproj="1">${esc(t('new_project'))}</button></div>
           <h4 class="mt">${esc(t('pmo_programs'))}</h4><div class="table-wrap"><table class="t"><thead><tr><th>${esc(t('gf_program'))}</th><th>${esc(t('gm_projects'))}</th><th>${esc(t('gm_avg'))}</th><th>${esc(t('health'))}</th><th>${esc(t('gm_late'))}</th><th>${esc(t('gm_review'))}</th></tr></thead><tbody id="pmoProgs">${sorted.map(progRow).join('')}</tbody></table></div>
           <h4 class="mt">${esc(t('pmo_all_projects'))}</h4><div class="table-wrap"><table class="t"><thead><tr><th>${esc(t('project'))}</th><th>${esc(t('gf_program'))}</th><th>${esc(t('gf_manager'))}</th><th>${esc(t('health'))}</th><th>${esc(t('progress'))}</th><th>${esc(t('gm_late'))}</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="muted">${esc(t('pmo_none'))}</td></tr>`}</tbody></table></div>`;
         // programs with no project yet are listed too
@@ -445,7 +523,7 @@
   };
 
   const planned = (p) => (p.planned != null ? `· ${t('planned')} ${p.planned}%` : '');
-  const DEFAULT_ORDER = ['pmo', 'kpi', 'by_manager', 'by_program', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
+  const DEFAULT_ORDER = ['org', 'pmo', 'kpi', 'by_manager', 'by_program', 'radar', 'schedule', 'health', 'deliverables', 'payments', 'progress', 'workload', 'portfolio', 'payments_list', 'overdue', 'activity'];
   const SIZES = ['s', 'm', 'l'];
   // A built in widget names its title with a translation key. A custom widget carries its own text (label), so a title
   // someone typed can never be mistaken for a key.

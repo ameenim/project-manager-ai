@@ -317,7 +317,7 @@
 
   // ---------------- built in widgets ----------------
   const BUILTIN_GROUP = {
-    kpi: 'overview', pmo: 'overview', by_manager: 'overview', by_program: 'overview', health: 'overview', portfolio: 'overview', activity: 'overview', pkpi: 'overview', pdecide: 'overview', pactivity: 'overview', pstatus: 'overview',
+    kpi: 'overview', org: 'overview', pmo: 'overview', by_manager: 'overview', by_program: 'overview', health: 'overview', portfolio: 'overview', activity: 'overview', pkpi: 'overview', pdecide: 'overview', pactivity: 'overview', pstatus: 'overview',
     radar: 'risk', pradar: 'risk',
     schedule: 'schedule', progress: 'schedule', overdue: 'schedule', pphases: 'schedule', pscurve: 'schedule', pcritical: 'schedule',
     deliverables: 'delivery', pdeliv: 'delivery',

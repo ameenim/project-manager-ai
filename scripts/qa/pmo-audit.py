@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         o = (orgs.get('orgs') or orgs.get('organizations') or [])[0]; wid=o['id']
         pf = pg.evaluate("PM.api('GET','/api/orgs/%s/portfolios')"%wid)['portfolios']
         pr = pg.evaluate("PM.api('GET','/api/orgs/%s/programs')"%wid)['programs']
-        routes=['#/overview','#/organization','#/organization/%s'%wid,'#/organization/%s/overview'%wid]
+        routes=['#/overview','#/organization','#/organization/%s'%wid]
         routes+=['#/organization/%s/portfolio/%s'%(wid,x['id']) for x in pf[:2]]+['#/organization/%s/program/%s'%(wid,x['id']) for x in pr[:2]]
         for r in routes:
             pg.evaluate("location.hash=%s"%json.dumps(r)); pg.wait_for_timeout(2500)

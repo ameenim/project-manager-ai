@@ -1106,8 +1106,11 @@ module.exports = function createApi(store, auth, connectors, ops) {
   async function orgMenu(userId) {
     const on = !!(ops.orgs && await ops.orgs.enabled());
     if (!on) return { org: false, org_roles: [] };
-    const roles = [...new Set((await ops.orgs.membershipsOf(userId)).flatMap((o) => o.roles.map((r) => r.role)))];
-    return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles };
+    const mem = await ops.orgs.membershipsOf(userId);
+    const roles = [...new Set(mem.flatMap((o) => o.roles.map((r) => r.role)))];
+    // the organization the Structure, People and Plan screens open on: the first one where the person holds more than the Project Manager role
+    const home = mem.find((o) => o.roles.some((r) => r.role !== 'project_manager')) || null;
+    return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles, org_id: home ? home.organization_id : null, org_name: home ? home.name : null };
   }
   on('GET', '/api/me', async () => ({ user: DB.user, status: { ...(await orgMenu(UID())), jira: !!CONN.jira, graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
   // ---------- plan, tokens and invoices (the person's own view of their subscription) ----------
@@ -1306,7 +1309,8 @@ module.exports = function createApi(store, auth, connectors, ops) {
     if (docs.length) analyzeDocs(P, docs.map((x) => x[0])).catch((e) => console.error('analysis failed', e));
     return { project: projectView(P) };
   });
-  on('GET', '/api/projects/(\\d+)', async (m) => ({ project: projectView(P_(m[1])) }));
+  // org tells the project header where the project sits (organization and program) so it can show the way back up
+  on('GET', '/api/projects/(\\d+)', async (m) => { const P = P_(m[1]); await loadLens([P.id]); const l = lensOf(P); return { project: { ...projectView(P), org: l.program_id ? { id: l.organization_id, program_id: l.program_id, program: l.program } : null } }; });
   on('PUT', '/api/projects/(\\d+)', async (m, q, b) => {
     const P = P_(m[1]);
     // Closing and reopening go through the closure routes, which check that the project is ready.
@@ -2392,6 +2396,7 @@ Rules:
   on('PUT', '/api/orgs/(\\d+)/programs/(\\d+)', async (m, q, b) => { await PG().rename(UID(), m[1], m[2], b && b.name); return { ok: true }; });
   on('DELETE', '/api/orgs/(\\d+)/programs/(\\d+)', async (m) => { await PG().archive(UID(), m[1], m[2]); return { ok: true }; });
   on('GET', '/api/orgs/(\\d+)/overview', async (m) => PF().overview(UID(), m[1]));
+  on('GET', '/api/orgs/(\\d+)/structure', async (m) => PF().structure(UID(), m[1]));
   on('GET', '/api/orgs/(\\d+)/portfolios', async (m) => ({ portfolios: await PF().list(UID(), m[1]) }));
   on('POST', '/api/orgs/(\\d+)/portfolios', async (m, q, b) => PF().create(UID(), m[1], b && b.name));
   on('PUT', '/api/orgs/(\\d+)/portfolios/(\\d+)', async (m, q, b) => { await PF().rename(UID(), m[1], m[2], b && b.name); return { ok: true }; });
