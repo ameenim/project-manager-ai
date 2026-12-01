@@ -18,7 +18,7 @@
     org_cap: 'Extra units allowed', org_save: 'Save', org_queue: 'Projects waiting for a new manager', org_queue_empty: 'No projects are waiting.', org_from: 'Left by {name}', org_assign: 'Hand over to', org_hand: 'Hand over',
     org_done: 'Done', org_confirm_remove: 'Remove this person? Their active projects go to the handover queue and the rest are archived.', org_confirm_leave: 'Leave this organization?',
     org_programs: 'Programs', org_program: 'Program', org_new_program: 'New program', org_program_name: 'Program name', org_add: 'Add', org_projects_n: '{n} projects', org_close_program: 'Close program', org_close_confirm: 'Close this program? Its projects return to the organization level.',
-    org_kpi_projects: 'Projects', org_kpi_progress: 'Progress', org_kpi_spi: 'Schedule index', org_kpi_overdue: 'Overdue tasks', org_kpi_review: 'Waiting for review', org_kpi_value: 'Contract value', org_kpi_end: 'Latest forecast end',
+    org_kpi_projects: 'Projects', org_kpi_progress: 'Progress', org_kpi_spi: 'Schedule index', org_kpi_overdue: 'Overdue tasks', org_kpi_review: 'Waiting for review', org_cur_more: '+{n} more currencies', org_kpi_planned: 'Planned {n}%', org_kpi_value: 'Contract value', org_kpi_end: 'Latest forecast end',
     org_col_project: 'Project', org_col_health: 'Health', org_col_progress: 'Progress', org_col_overdue: 'Overdue', org_col_end: 'Forecast end', org_none_projects: 'No projects in this program yet.', org_restricted: 'This program has {n} projects. Your role manages the structure and does not open project numbers.',
     org_place: 'Place a project', org_unplaced: 'Choose a project', org_to_program: 'Choose a program', org_no_program: 'Organization level', org_role_extra: 'Add a role', org_for_program: 'Program',
     org_portfolios: 'Portfolios', org_portfolio: 'Portfolio', org_new_portfolio: 'New portfolio', org_portfolio_name: 'Portfolio name', org_overview: 'Organization overview', org_programs_n: '{n} programs', org_close_portfolio: 'Close portfolio', org_close_portfolio_confirm: 'Close this portfolio? Its programs and projects return to the organization level.', org_not_in_portfolio: 'Programs outside a portfolio', org_unplaced_projects: 'Projects outside any program', org_col_name: 'Name', org_role_viewer_portfolio: 'Viewer of one portfolio', org_restricted_org: 'This organization has {n} projects. Your role manages the structure and does not open project numbers.',
@@ -36,7 +36,7 @@
     org_cap: 'وحدات إضافية مسموحة', org_save: 'حفظ', org_queue: 'مشاريع تنتظر مديرا جديدا', org_queue_empty: 'لا توجد مشاريع بالانتظار.', org_from: 'غادرها {name}', org_assign: 'التسليم إلى', org_hand: 'تسليم',
     org_done: 'تم', org_confirm_remove: 'هل تريد إزالة هذا الشخص؟ تنتقل مشاريعه النشطة إلى قائمة التسليم وتؤرشف البقية.', org_confirm_leave: 'هل تريد مغادرة هذه المؤسسة؟',
     org_programs: 'البرامج', org_program: 'برنامج', org_new_program: 'برنامج جديد', org_program_name: 'اسم البرنامج', org_add: 'إضافة', org_projects_n: '{n} مشاريع', org_close_program: 'إغلاق البرنامج', org_close_confirm: 'هل تريد إغلاق هذا البرنامج؟ تعود مشاريعه إلى مستوى المؤسسة.',
-    org_kpi_projects: 'المشاريع', org_kpi_progress: 'التقدم', org_kpi_spi: 'مؤشر الجدول', org_kpi_overdue: 'مهام متأخرة', org_kpi_review: 'بانتظار المراجعة', org_kpi_value: 'قيمة العقود', org_kpi_end: 'أحدث تاريخ انتهاء متوقع',
+    org_kpi_projects: 'المشاريع', org_kpi_progress: 'التقدم', org_kpi_spi: 'مؤشر الجدول', org_kpi_overdue: 'مهام متأخرة', org_kpi_review: 'بانتظار المراجعة', org_cur_more: '+{n} عملات أخرى', org_kpi_planned: 'المخطط {n}%', org_kpi_value: 'قيمة العقود', org_kpi_end: 'أحدث تاريخ انتهاء متوقع',
     org_col_project: 'المشروع', org_col_health: 'الحالة', org_col_progress: 'التقدم', org_col_overdue: 'متأخر', org_col_end: 'الانتهاء المتوقع', org_none_projects: 'لا توجد مشاريع في هذا البرنامج بعد.', org_restricted: 'يضم هذا البرنامج {n} مشاريع. دورك يدير الهيكل ولا يفتح أرقام المشاريع.',
     org_place: 'وضع مشروع', org_unplaced: 'اختر مشروعا', org_to_program: 'اختر برنامجا', org_no_program: 'مستوى المؤسسة', org_role_extra: 'إضافة دور', org_for_program: 'البرنامج',
     org_portfolios: 'المحافظ', org_portfolio: 'محفظة', org_new_portfolio: 'محفظة جديدة', org_portfolio_name: 'اسم المحفظة', org_overview: 'نظرة عامة على المؤسسة', org_programs_n: '{n} برامج', org_close_portfolio: 'إغلاق المحفظة', org_close_portfolio_confirm: 'هل تريد إغلاق هذه المحفظة؟ تعود برامجها ومشاريعها إلى مستوى المؤسسة.', org_not_in_portfolio: 'برامج خارج المحافظ', org_unplaced_projects: 'مشاريع خارج أي برنامج', org_col_name: 'الاسم', org_role_viewer_portfolio: 'مشاهد لمحفظة واحدة', org_restricted_org: 'تضم هذه المؤسسة {n} مشاريع. دورك يدير الهيكل ولا يفتح أرقام المشاريع.',
@@ -126,13 +126,25 @@
     if ($('#ovS')) $('#ovS').onclick = () => go(() => PM.api('PUT', `/api/orgs/${wid}/overage`, { policy: $('#ovP').value, cap_units: Number($('#ovC').value) }));
   }
 
+
+  // Compact multi currency total: one currency stays a big number, several become a tidy stacked list (top 3, rest folded).
+  function valueHtml(by) {
+    const cs = Object.keys(by || {}).filter((c) => Number(by[c]) || Number(by[c]) === 0).sort((a, b) => by[b] - by[a]);
+    const num = (c) => Math.round(by[c]).toLocaleString();
+    if (!cs.length) return '0';
+    if (cs.length === 1) return `${num(cs[0])} ${esc(cs[0])}`;
+    const row = (c) => `<div class="org-cur"><span>${esc(c)}</span><b>${num(c)}</b></div>`;
+    const more = cs.length > 3 ? `<details class="org-cur-more"><summary class="small">${t('org_cur_more', { n: cs.length - 3 })}</summary>${cs.slice(3).map(row).join('')}</details>` : '';
+    return `<div class="org-curs">${cs.slice(0, 3).map(row).join('')}${more}</div>`;
+  }
+
   async function programPage(wid, pid) {
     const d = await PM.api('GET', `/api/orgs/${wid}/programs/${pid}/dashboard`);
     const back = `<a class="small" href="#/organization/${wid}">${icon('chev_l')} ${t('org_title')}</a>`;
     if (d.restricted) { $c().innerHTML = `<div class="page org-page">${back}<div class="page-head"><div><h1>${esc(d.name)}</h1></div></div><div class="card"><p>${t('org_restricted', { n: d.project_count })}</p></div></div>`; return; }
     const T = d.totals, kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
-    const val = Object.keys(T.value_by_currency).map((c) => `${Math.round(T.value_by_currency[c]).toLocaleString()} ${esc(c)}`).join(', ') || '0';
-    const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `${PM.healthChip(h)} ${T.health[h]}`).join(' ');
+    const val = valueHtml(T.value_by_currency);
+    const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `<span class="org-hc">${PM.healthChip(h)}<b>${T.health[h]}</b></span>`).join('');
     const rows = d.projects.map((p) => `<tr><td><a href="#/p/${p.id}/overview"><b>${esc(p.name)}</b></a></td><td>${PM.healthChip(p.health)}</td><td>${p.progress == null ? '' : p.progress + '%'}</td><td>${p.overdue}</td><td>${esc(p.forecast_end || '')}</td></tr>`).join('');
     let place = '';
     let all = [], progs = [];
@@ -144,7 +156,7 @@
     const pfSel = structure ? `<div class="card mt"><div class="card-head"><h3>${t('org_portfolio')}</h3></div><div class="row wrap"><select id="pgF"><option value="">${t('org_no_program')}</option>${ports.map((x) => `<option value="${x.id}" ${cur && cur.portfolio_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="btn" id="pgFGo">${t('org_add')}</button></div></div>` : '';
     if (manage) place = `<div class="card mt"><div class="card-head"><h3>${t('org_place')}</h3></div><div class="row wrap"><select id="plP"><option value="">${t('org_unplaced')}</option>${all.map((x) => `<option value="${x.id}">${esc(x.name)}${x.program_id ? '' : ''}</option>`).join('')}</select><select id="plG"><option value="${pid}">${esc(d.name)}</option><option value="">${t('org_no_program')}</option>${progs.filter((x) => x.id !== Number(pid)).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="btn" id="plGo">${t('org_add')}</button>${structure ? `<button class="btn" id="pgCl">${t('org_close_program')}</button>` : ''}</div></div>${pfSel}`;
     $c().innerHTML = `<div class="page org-page">${back}<div class="page-head"><div><h1>${esc(d.name)}</h1><div class="row wrap">${health}</div></div></div>
-      <div class="grid g4">${kpi(t('org_kpi_projects'), T.active + ' / ' + T.projects)}${kpi(t('org_kpi_progress'), T.progress + '%', T.planned + '%')}${kpi(t('org_kpi_spi'), T.spi == null ? '-' : T.spi)}${kpi(t('org_kpi_overdue'), T.overdue)}</div>
+      <div class="grid g4">${kpi(t('org_kpi_projects'), T.active + ' / ' + T.projects)}${kpi(t('org_kpi_progress'), T.progress + '%', t('org_kpi_planned', { n: T.planned }))}${kpi(t('org_kpi_spi'), T.spi == null ? '-' : T.spi)}${kpi(t('org_kpi_overdue'), T.overdue)}</div>
       <div class="grid g3 mt">${kpi(t('org_kpi_review'), T.pending_review)}${kpi(t('org_kpi_value'), val)}${kpi(t('org_kpi_end'), esc(T.latest_forecast_end || '-'))}</div>
       <div class="card mt"><div class="table-wrap">${d.projects.length ? `<table><thead><tr><th>${t('org_col_project')}</th><th>${t('org_col_health')}</th><th>${t('org_col_progress')}</th><th>${t('org_col_overdue')}</th><th>${t('org_col_end')}</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="muted">${t('org_none_projects')}</p>`}</div></div>${place}</div>`;
     if ($('#plGo')) $('#plGo').onclick = async () => { if (!$('#plP').value) return; try { await PM.api('PUT', `/api/orgs/${wid}/projects/${$('#plP').value}/program`, { program_id: $('#plG').value ? Number($('#plG').value) : null }); await programPage(wid, pid); } catch (e) { fail(e); } };
@@ -154,9 +166,9 @@
 
   const kpi = (l, v, sub) => `<div class="card"><div class="small muted">${l}</div><div style="font-size:var(--fs-h2,26px);font-weight:var(--fw)">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
   const totalsHtml = (T) => {
-    const val = Object.keys(T.value_by_currency).map((c) => `${Math.round(T.value_by_currency[c]).toLocaleString()} ${esc(c)}`).join(', ') || '0';
-    const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `${PM.healthChip(h)} ${T.health[h]}`).join(' ');
-    return `<div class="row wrap">${health}</div><div class="grid g4 mt">${kpi(t('org_kpi_projects'), T.active + ' / ' + T.projects)}${kpi(t('org_kpi_progress'), T.progress + '%', T.planned + '%')}${kpi(t('org_kpi_spi'), T.spi == null ? '-' : T.spi)}${kpi(t('org_kpi_overdue'), T.overdue)}</div>
+    const val = valueHtml(T.value_by_currency);
+    const health = ['red', 'amber', 'green'].filter((h) => T.health[h]).map((h) => `<span class="org-hc">${PM.healthChip(h)}<b>${T.health[h]}</b></span>`).join('');
+    return `<div class="row wrap">${health}</div><div class="grid g4 mt">${kpi(t('org_kpi_projects'), T.active + ' / ' + T.projects)}${kpi(t('org_kpi_progress'), T.progress + '%', t('org_kpi_planned', { n: T.planned }))}${kpi(t('org_kpi_spi'), T.spi == null ? '-' : T.spi)}${kpi(t('org_kpi_overdue'), T.overdue)}</div>
       <div class="grid g3 mt">${kpi(t('org_kpi_review'), T.pending_review)}${kpi(t('org_kpi_value'), val)}${kpi(t('org_kpi_end'), esc(T.latest_forecast_end || '-'))}</div>`;
   };
   const childTable = (title, rows, href) => rows.length ? `<div class="card mt"><div class="card-head"><h3>${title}</h3></div><div class="table-wrap"><table><thead><tr><th>${t('org_col_name')}</th><th>${t('org_col_health')}</th><th>${t('org_col_progress')}</th><th>${t('org_col_overdue')}</th><th>${t('org_kpi_projects')}</th></tr></thead><tbody>${rows.map((c) => { const T = c.totals, h = T.health.red ? 'red' : T.health.amber ? 'amber' : 'green'; return `<tr><td><a href="${href(c)}"><b>${esc(c.name)}</b></a></td><td>${T.active ? PM.healthChip(h) : ''}</td><td>${T.progress}%</td><td>${T.overdue}</td><td>${T.projects}</td></tr>`; }).join('')}</tbody></table></div></div>` : '';

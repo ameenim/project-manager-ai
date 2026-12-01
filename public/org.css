@@ -14,3 +14,10 @@
 .org-page label.row { flex: 0 0 auto; gap: 8px; white-space: nowrap; }
 .org-page .row input[type="checkbox"] { flex: none; width: auto; }
 .org-page code { word-break: break-all; }
+.org-curs { font-size: 14px; line-height: 1.5; font-weight: var(--fw); font-variant-numeric: tabular-nums; }
+.org-cur { display: flex; justify-content: space-between; gap: 12px; }
+.org-cur span { color: var(--muted, #667085); }
+.org-cur-more summary { cursor: pointer; color: var(--accent, #2563eb); margin-top: 2px; }
+.org-page .card { min-width: 0; }
+.org-hc { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 14px; }
+.org-cur b, .org-hc b { font-weight: var(--fw); }
