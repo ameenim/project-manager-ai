@@ -880,7 +880,7 @@ input.te-name { font-size: var(--fs-heading); font-weight:var(--fw); padding: 10
 .ap-step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-m); border: 1px solid transparent; opacity: .55; transition: opacity .25s, background .25s; }
 .ap-step.active, .ap-step.done { opacity: 1; }
 .ap-step.active { background: var(--surface-2); border-color: var(--border); }
-.ap-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight:var(--fw); border: 1px solid var(--border); background: var(--surface); color: var(--muted); flex: none; }
+.ap-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-small); font-weight:var(--fw); border: 1px solid var(--border); background: var(--surface); color: var(--muted); flex: none; }
 .ap-ic.done { background: var(--success); border-color: transparent; color: var(--on-solid); }
 .ap-ic.done svg { width: 14px; height: 14px; }
 .ap-ic.act { border-color: var(--primary); }
@@ -889,7 +889,7 @@ input.te-name { font-size: var(--fs-heading); font-weight:var(--fw); padding: 10
 .banner.err { background: var(--danger-soft); }
 .ap-step.failed b { color: var(--danger); }
 .ap-conf { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface-2); }
-.ap-big { font-size: 44px; font-weight:var(--fw); line-height: 1.1; margin: 4px 0 2px; }
+.ap-big { font-size: var(--fs-metric); font-weight:var(--fw); line-height: 1.1; margin: 4px 0 2px; }
 .ap-bar { display: grid; grid-template-columns: 110px 1fr 42px; gap: 8px; align-items: center; margin-top: 8px; }
 .ap-bar .progress { position: relative; height: 6px; border-radius: var(--r-pill); background: var(--border); overflow: hidden; bottom: auto; transform: none; }
 .ap-bar .progress > i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--primary); transition: width .5s; }
