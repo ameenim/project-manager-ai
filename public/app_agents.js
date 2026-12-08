@@ -42,6 +42,7 @@
     ag_g_planning: 'Planning', ag_g_risks: 'Risks', ag_g_money: 'Money', ag_g_documents: 'Documents', ag_g_meetings: 'Meetings', ag_g_reporting: 'Reporting',
     ag_f_schedule: 'Schedule and late tasks', ag_f_risks: 'Risks', ag_f_payments: 'Payments', ag_f_deliverables: 'Deliverables', ag_f_review: 'Waiting for review',
     ag_mode_notify_d: 'Only tells you what it found.', ag_mode_suggest_d: 'Tells you and suggests what to do.', ag_mode_approve_d: 'Prepares changes and waits for your approval.', ag_mode_auto_d: 'Makes allowed changes and tells you.',
+    ag_org_title: 'Organization rules', ag_org_by: 'Set by {names}. These limits apply on top of your own, and the stricter rule wins.', ag_org_now: 'Right now: most an agent may do is "{mode}", {runs} runs per day.', ag_org_off: 'All agents are switched off by your organization.', ag_org_manage: 'You can set the rules for {name}.', ag_org_set: 'Set organization rules', ag_org_clear: 'Remove rules', ag_org_saved: 'Organization rules saved.', ag_org_cleared: 'Organization rules removed.', ag_org_pick: 'Organization', ag_org_sub: 'Everyone in this organization is held to these rules. They can make agents stricter, never freer than a person chooses.',
     ag_f_name: 'Name', ag_f_desc: 'Short description', ag_f_group: 'Helps with', ag_f_instr: 'What should it do', ag_f_instr_ph: 'Write the job in plain words, as you would brief a colleague.', ag_f_reads: 'What it reads', ag_f_mode: 'How much it does on its own', ag_f_runs: 'When it runs', ag_f_manual: 'When I press Run', ag_f_daily: 'Every morning, on my active projects', ag_f_upload: 'When a document is uploaded to a project', ag_f_meeting: 'When the minutes of a meeting are ready', ag_f_sync: 'When a sync brings in changes', ag_f_auto_note: 'Automatic runs follow your Setup rules and count toward your daily limit.', ag_trig_daily: 'Daily', ag_trig_upload: 'On upload', ag_trig_meeting: 'After a meeting', ag_trig_sync: 'After a sync', ag_trig_manual: 'Manual',
     ag_h_new: 'Build an agent', ag_h_edit: 'Edit agent', ag_h_copy: 'Use a copy of {name}', ag_saved: 'Saved.', ag_ceiling_note: 'Your rules in Setup allow up to "{mode}".',
     ag_published_ok: 'Published to the marketplace.', ag_unpublished_ok: 'Unpublished. People who added it keep it.', ag_added_ok: 'Added to your agents.', ag_removed_ok: 'Removed from your agents.', ag_deleted_ok: 'Deleted.',
@@ -93,6 +94,7 @@
     ag_g_planning: 'التخطيط', ag_g_risks: 'المخاطر', ag_g_money: 'المال', ag_g_documents: 'المستندات', ag_g_meetings: 'الاجتماعات', ag_g_reporting: 'التقارير',
     ag_f_schedule: 'الجدول والمهام المتأخرة', ag_f_risks: 'المخاطر', ag_f_payments: 'الدفعات', ag_f_deliverables: 'المخرجات', ag_f_review: 'بانتظار المراجعة',
     ag_mode_notify_d: 'يخبرك بما وجده فقط.', ag_mode_suggest_d: 'يخبرك ويقترح ما تفعله.', ag_mode_approve_d: 'يجهز التغييرات وينتظر موافقتك.', ag_mode_auto_d: 'ينفذ التغييرات المسموحة ويخبرك.',
+    ag_org_title: 'قواعد المؤسسة', ag_org_by: 'حددتها {names}. تسري هذه الحدود فوق قواعدك، والأشد صرامة هو الذي يطبق.', ag_org_now: 'حاليا: أقصى ما يفعله الوكيل "{mode}"، و{runs} تشغيلا في اليوم.', ag_org_off: 'أوقفت مؤسستك كل الوكلاء.', ag_org_manage: 'يمكنك تحديد القواعد لـ {name}.', ag_org_set: 'حدد قواعد المؤسسة', ag_org_clear: 'إزالة القواعد', ag_org_saved: 'تم حفظ قواعد المؤسسة.', ag_org_cleared: 'تمت إزالة قواعد المؤسسة.', ag_org_pick: 'المؤسسة', ag_org_sub: 'يلتزم كل من في هذه المؤسسة بهذه القواعد. تجعل الوكلاء أكثر صرامة فقط ولا تتجاوز ما يختاره الشخص.',
     ag_f_name: 'الاسم', ag_f_desc: 'وصف قصير', ag_f_group: 'يساعد في', ag_f_instr: 'ماذا يفعل', ag_f_instr_ph: 'اكتب المهمة بكلمات بسيطة كما تكلف زميلا.', ag_f_reads: 'ماذا يقرأ', ag_f_mode: 'مقدار ما ينجزه بنفسه', ag_f_runs: 'متى يعمل', ag_f_manual: 'عندما أضغط تشغيل', ag_f_daily: 'كل صباح على مشاريعي النشطة', ag_f_upload: 'عند رفع مستند إلى مشروع', ag_f_meeting: 'عند جاهزية محضر اجتماع', ag_f_sync: 'عند وصول تغييرات من المزامنة', ag_f_auto_note: 'التشغيل التلقائي يتبع قواعدك ويحتسب ضمن حدك اليومي.', ag_trig_daily: 'يوميا', ag_trig_upload: 'عند الرفع', ag_trig_meeting: 'بعد اجتماع', ag_trig_sync: 'بعد مزامنة', ag_trig_manual: 'يدوي',
     ag_h_new: 'أنشئ وكيلا', ag_h_edit: 'تعديل الوكيل', ag_h_copy: 'استخدم نسخة من {name}', ag_saved: 'تم الحفظ.', ag_ceiling_note: 'قواعدك في الإعدادات تسمح حتى "{mode}".',
     ag_published_ok: 'تم النشر في السوق.', ag_unpublished_ok: 'أُلغي النشر. من أضافه يحتفظ به.', ag_added_ok: 'أضيف إلى وكلائك.', ag_removed_ok: 'أزيل من وكلائك.', ag_deleted_ok: 'تم الحذف.',
@@ -259,7 +261,7 @@
 
   async function mineTab() {
     const r = await api('GET', '/api/agents');
-    const ceiling = r.setup.rules.ceiling;
+    const ceiling = r.setup.effective.rules.ceiling;
     const draw = (data) => {
       $c().innerHTML = `<div class="page ag-page">${head('mine', data.custom.length, data.available ? `<button class="btn primary" id="agBuild" type="button">${icon('plus')}${esc(t('ag_build'))}</button>` : '')}
         <h2 class="ag-sec">${t('ag_sec_builtin')}</h2><div class="ag-list">${data.agents.map(builtinCard).join('')}</div>
@@ -290,7 +292,7 @@
   // ---------- the marketplace ----------
   async function marketTab() {
     const ov = await api('GET', '/api/agents');
-    const ceiling = ov.setup.rules.ceiling, mineIds = new Set(ov.custom.map((a) => a.id));
+    const ceiling = ov.setup.effective.rules.ceiling, mineIds = new Set(ov.custom.map((a) => a.id));
     const st = { q: '', group: '', sort: 'rating', source: 'all', min: 0, items: [], loading: true, truncated: false };
     $c().innerHTML = `<div class="page ag-page wm">${head('market', ov.custom.length, ov.available ? `<button class="btn primary" id="agBuild" type="button">${icon('plus')}${esc(t('ag_build'))}</button>` : '')}<div id="agFilters" class="wm-filters card"></div><div id="agBody"></div></div>`;
     const build = document.getElementById('agBuild'); if (build) build.onclick = () => builder({ ceiling, onDone: () => { location.hash = '#/agents'; } });
@@ -337,6 +339,32 @@
     await load();
   }
 
+  // ---------- organization rules, for an Admin or PMO Director ----------
+  async function orgDialog(su, onDone) {
+    let list; try { list = (await api('GET', '/api/agents/org')).orgs.filter((o) => o.can_manage); } catch (e) { PM.toast(e.message, 'err'); return; }
+    if (!list.length) return;
+    const lvOpts = (cur, a) => su.levels.map((lv) => `<option value="${lv}" ${cur === lv ? 'selected' : ''} ${lv === 'act' && su.never_act.includes(a) ? 'disabled' : ''}>${esc(t('ag_lv_' + lv))}</option>`).join('');
+    const m = PM.modal({ title: t('ag_org_title'), size: 'md', footer: `<button class="btn ghost" id="orgClear" type="button">${esc(t('ag_org_clear'))}</button><button class="btn" data-close type="button">${esc(t('ag_cancel'))}</button><button class="btn primary" id="orgSave" type="button">${esc(t('ag_su_save'))}</button>`, body: '<div id="orgBody"></div>' });
+    let cur = list[0];
+    const draw = () => {
+      const r = (cur.rules || { rules: { kill_switch: false, ceiling: 'auto', daily_runs: 100 }, matrix: Object.fromEntries(su.actions.map((a) => [a, su.never_act.includes(a) ? 'never' : 'act'])) });
+      m.$('#orgBody').innerHTML = `<p class="muted">${esc(t('ag_org_sub'))}</p>
+        ${list.length > 1 ? `<label class="ag-l">${esc(t('ag_org_pick'))}<select id="orgWs">${list.map((o) => `<option value="${o.id}" ${o.id === cur.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>` : ''}
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b></div><button type="button" id="orgKill" class="tgl ${r.rules.kill_switch ? 'on' : ''}" role="switch" aria-checked="${r.rules.kill_switch}" aria-label="${esc(t('ag_su_kill'))}"><i></i></button></div>
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b></div><select id="orgCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((x) => `<option value="${x}" ${r.rules.ceiling === x ? 'selected' : ''}>${esc(t('ag_mode_' + x))}</option>`).join('')}</select></div>
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_runs'))}</b></div><input id="orgRuns" type="number" min="1" max="100" step="1" value="${r.rules.daily_runs}" class="ag-num" aria-label="${esc(t('ag_su_runs'))}"></div>
+        ${su.actions.map((a) => `<div class="ag-rule"><div class="grow"><b>${esc(t('ag_act_' + a))}</b></div><select data-org-act="${a}" aria-label="${esc(t('ag_act_' + a))}">${lvOpts(r.matrix[a], a)}</select></div>`).join('')}`;
+      const ws = m.$('#orgWs'); if (ws) ws.onchange = () => { cur = list.find((o) => o.id === Number(ws.value)); draw(); };
+      m.$('#orgKill').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-checked', String(on)); };
+    };
+    draw();
+    m.$('#orgSave').onclick = () => PM.busy(m.$('#orgSave'), async () => {
+      const matrix = {}; m.$$('[data-org-act]').forEach((s) => { matrix[s.dataset.orgAct] = s.value; });
+      try { await api('PUT', '/api/agents/org', { workspace_id: cur.id, rules: { kill_switch: m.$('#orgKill').classList.contains('on'), ceiling: m.$('#orgCeil').value, daily_runs: Number(m.$('#orgRuns').value) }, matrix }); m.close(); PM.toast(t('ag_org_saved'), 'ok'); onDone(); } catch (e) { PM.toast(e.message, 'err'); }
+    });
+    m.$('#orgClear').onclick = () => PM.busy(m.$('#orgClear'), async () => { try { await api('PUT', '/api/agents/org', { workspace_id: cur.id, clear: true }); m.close(); PM.toast(t('ag_org_cleared'), 'ok'); onDone(); } catch (e) { PM.toast(e.message, 'err'); } });
+  }
+
   // ---------- setup: rules and the permission matrix ----------
   async function setupTab() {
     const [ov] = await Promise.all([api('GET', '/api/agents')]);
@@ -347,7 +375,9 @@
         const locked = su.never_act.includes(a);
         return `<tr><th scope="row">${esc(t('ag_act_' + a))}</th>${su.levels.map((lv) => { const off = (lv === 'act' && (locked || !auto)) || (r.ceiling === 'notify' && lv === 'ask'); return `<td><label class="ag-radio ${off ? 'off' : ''}" ${off && lv === 'act' ? `data-tip="${esc(t(locked ? 'ag_mx_locked' : 'ag_mx_needs_auto'))}"` : ''}><input type="radio" name="mx_${a}" value="${lv}" ${su.matrix[a] === lv ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(t('ag_act_' + a) + ': ' + t('ag_lv_' + lv))}"></label></td>`; }).join('')}</tr>`;
       };
-      $c().innerHTML = `<div class="page ag-page">${head('setup', ov.custom.length)}
+      const eff = su.effective.rules;
+      const orgCard = su.limited_by.length || su.org_manage.length ? `<div class="card ag-su"><h2>${esc(t('ag_org_title'))}</h2>${su.limited_by.length ? `<p class="muted">${esc(t('ag_org_by', { names: su.limited_by.join(', ') }))}</p><p>${esc(eff.kill_switch ? t('ag_org_off') : t('ag_org_now', { mode: t('ag_mode_' + eff.ceiling), runs: eff.daily_runs }))}</p>` : ''}${su.org_manage.length ? `<p class="small muted">${esc(t('ag_org_manage', { name: su.org_manage.map((o) => o.name).join(', ') }))}</p><div class="row"><button class="btn" id="orgSet" type="button">${icon('lock')}${esc(t('ag_org_set'))}</button></div>` : ''}</div>` : '';
+      $c().innerHTML = `<div class="page ag-page">${head('setup', ov.custom.length)}${orgCard}
         <div class="card ag-su"><h2>${esc(t('ag_su_title'))}</h2><p class="muted">${esc(t('ag_su_sub'))}</p>
           <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b><div class="small muted">${esc(t('ag_su_kill_d'))}</div></div><button type="button" id="suKill" class="tgl ${r.kill_switch ? 'on' : ''}" role="switch" aria-checked="${r.kill_switch}" aria-label="${esc(t('ag_su_kill'))}"><i></i></button></div>
           <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b></div><select id="suCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((m) => `<option value="${m}" ${r.ceiling === m ? 'selected' : ''}>${esc(t('ag_mode_' + m))}: ${esc(t('ag_mode_' + m + '_d'))}</option>`).join('')}</select></div>
@@ -356,6 +386,7 @@
           <div class="table-wrap"><table class="ag-mx"><thead><tr><th scope="col">${esc(t('ag_mx_action'))}</th>${su.levels.map((lv) => `<th scope="col">${esc(t('ag_lv_' + lv))}</th>`).join('')}</tr></thead><tbody>${su.actions.map(row).join('')}</tbody></table></div>
           <div class="row ag-su-acts"><button class="btn primary" id="suSave" type="button">${esc(t('ag_su_save'))}</button><button class="btn" id="suReset" type="button">${esc(t('ag_su_reset'))}</button></div></div></div>`;
       const read = () => { const rules = { kill_switch: document.getElementById('suKill').classList.contains('on'), ceiling: document.getElementById('suCeil').value, daily_runs: Number(document.getElementById('suRuns').value) }; const matrix = {}; su.actions.forEach((a) => { const c = document.querySelector(`input[name=mx_${a}]:checked`); if (c) matrix[a] = c.value; }); return { rules, matrix }; };
+      const os = document.getElementById('orgSet'); if (os) os.onclick = () => orgDialog(su, () => api('GET', '/api/agents/setup').then((x) => { su = x.setup; draw(); }));
       document.getElementById('suKill').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-checked', String(on)); };
       document.getElementById('suCeil').onchange = () => { const x = read(); su = { ...su, rules: x.rules, matrix: x.matrix }; fixMatrix(); draw(); };
       const fixMatrix = () => { su.actions.forEach((a) => { if (su.matrix[a] === 'act' && (su.never_act.includes(a) || su.rules.ceiling !== 'auto')) su.matrix[a] = 'ask'; if (su.rules.ceiling === 'notify' && su.matrix[a] === 'ask') su.matrix[a] = 'never'; }); };

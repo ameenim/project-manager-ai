@@ -140,15 +140,41 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const row = (await q('SELECT rules, matrix FROM agent_settings WHERE user_id = $1', [userId])).rows[0];
     return normalizeSetup(row && row.rules, row && row.matrix);
   }
-  const setupView = (s) => ({ rules: s.rules, matrix: s.matrix, actions: ACTIONS, levels: LEVELS, modes: MODES, never_act: [...NEVER_ACT] });
+  // ---------- organization rules: an organization can only make the rules stricter, never freer ----------
+  // They live in the organization's settings. The Admin and the PMO Director set them. For a person the stricter of the personal
+  // and the organization rules wins: any kill switch, the lowest ceiling, the lowest daily limit and the lowest level per action.
+  async function orgs(userId) {
+    try {
+      if (!store.scope || !(await store.scope.orgOn())) return [];
+      const rows = (await q(`SELECT w.id, w.name, w.settings->'agent_rules' AS ar, bool_or(m.role IN ('admin', 'pmo_director')) AS can
+        FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business' GROUP BY w.id, w.name, w.settings ORDER BY w.id`, [userId])).rows;
+      return rows.map((r) => ({ id: Number(r.id), name: r.name, can_manage: !!r.can, ar: r.ar && typeof r.ar === 'object' ? r.ar : null }));
+    } catch (e) { return []; }
+  }
+  function merged(personal, list) {
+    const rules = { ...personal.rules }, matrix = { ...personal.matrix }, by = [];
+    for (const o of list) {
+      if (!o.ar) continue;
+      const r = o.ar.rules || {}, m = o.ar.matrix || {};
+      if (r.kill_switch) rules.kill_switch = true;
+      if (MODES.includes(r.ceiling) && modeRank(r.ceiling) < modeRank(rules.ceiling)) rules.ceiling = r.ceiling;
+      if (Number.isInteger(r.daily_runs) && r.daily_runs < rules.daily_runs) rules.daily_runs = r.daily_runs;
+      for (const k of ACTIONS) if (LEVELS.includes(m[k]) && LEVELS.indexOf(m[k]) < LEVELS.indexOf(matrix[k])) matrix[k] = m[k];
+      by.push(o.name);
+    }
+    return { ...normalizeSetup(rules, matrix), by };
+  }
+  const effective = async (userId) => merged(await settings(userId), await orgs(userId));
+  const setupView = (s, eff, list) => ({ rules: s.rules, matrix: s.matrix, actions: ACTIONS, levels: LEVELS, modes: MODES, never_act: [...NEVER_ACT], effective: { rules: (eff || s).rules, matrix: (eff || s).matrix }, limited_by: eff ? eff.by : [], org_manage: (list || []).filter((o) => o.can_manage).map((o) => ({ id: o.id, name: o.name })) });
+  const fullView = async (s, userId) => { const list = await orgs(userId); return setupView(s, merged(s, list), list); };
 
   // What the Agents screen opens with: my agents (the ones I made and the ones I added), the starter templates, and my setup.
   async function overview() {
     const ok = await tables();
-    const setup = await settings(uid());
-    if (!ok) return { available: false, custom: [], templates: TEMPLATES.map(tplView), setup: setupView(setup) };
+    const setup = await fullView(await settings(uid()), uid());
+    if (!ok) return { available: false, custom: [], templates: TEMPLATES.map(tplView), setup };
     const rows = (await q(SELECT + ' WHERE mi.user_id IS NOT NULL ORDER BY (a.owner_id = $1) DESC, a.updated_at DESC', [uid()])).rows;
-    return { available: true, custom: rows.map(view), templates: TEMPLATES.map(tplView), setup: setupView(setup) };
+    return { available: true, custom: rows.map(view), templates: TEMPLATES.map(tplView), setup };
   }
   const tplView = (t) => ({ key: t.key, group: t.group, mode: t.mode, focus: t.focus.slice(), instructions: t.instructions });
 
@@ -173,12 +199,12 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     await need();
     return { agents: (await q(SELECT + " WHERE a.owner_id = $1 ORDER BY (a.status = 'draft') DESC, a.updated_at DESC", [uid()])).rows.map(view) };
   });
-  on('GET', '/api/agents/setup', async () => ({ setup: setupView(await settings(uid())) }));
+  on('GET', '/api/agents/setup', async () => ({ setup: await fullView(await settings(uid()), uid()) }));
   on('PUT', '/api/agents/setup', async (m, query, b) => {
     await need();
     const s = guard(() => normalizeSetup(b && b.rules, b && b.matrix));
     await q('INSERT INTO agent_settings(user_id, rules, matrix) VALUES ($1, $2::jsonb, $3::jsonb) ON CONFLICT (user_id) DO UPDATE SET rules = EXCLUDED.rules, matrix = EXCLUDED.matrix, updated_at = now()', [uid(), JSON.stringify(s.rules), JSON.stringify(s.matrix)]);
-    return { setup: setupView(s) };
+    return { setup: await fullView(s, uid()) };
   });
 
   on('GET', '/api/agents/(\\d+)', async (m) => {
@@ -193,7 +219,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   const mineOr404 = async (id) => { const r = await one(id); if (!r || r.owner_id !== uid()) throw err(404, 'Agent not found'); return r; };
   // an agent may not ask for more freedom than the person's own rules allow
   const checkCeiling = async (spec) => {
-    const s = await settings(uid());
+    const s = await effective(uid());
     if (modeRank(spec.mode) > modeRank(s.rules.ceiling)) throw err(400, `Your rules allow agents to go up to "${s.rules.ceiling}". Lower this agent or change your rules in Setup.`);
   };
   on('POST', '/api/agents', async (m, query, b) => {
@@ -415,7 +441,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const r = await one(idOf(m[1]));
     if (!r || !r.installed) throw err(404, 'Agent not found');
     if (r.paused) throw err(409, 'This agent is paused. Resume it to run it.');
-    const s = await settings(uid());
+    const s = await effective(uid());
     if (s.rules.kill_switch) throw err(409, 'All agents are switched off in your Setup. Switch them on to run one.');
     if (!process.env.ANTHROPIC_API_KEY) throw err(503, 'The AI service is not connected on this server');
     const today = num((await q("SELECT count(*) AS c FROM agent_runs WHERE user_id = $1 AND created_at > now() - interval '1 day'", [uid()])).rows[0].c);
@@ -457,6 +483,20 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     }
     return jobs;
   }
+
+  // ---------- organization rules: read and set ----------
+  on('GET', '/api/agents/org', async () => {
+    const list = await orgs(uid());
+    return { orgs: list.map((o) => ({ id: o.id, name: o.name, can_manage: o.can_manage, rules: o.ar ? normalizeSetup(o.ar.rules, o.ar.matrix) : null })) };
+  });
+  on('PUT', '/api/agents/org', async (m, query, b) => {
+    const o = (await orgs(uid())).find((x) => x.id === Number(b && b.workspace_id));
+    if (!o) throw err(404, 'Organization not found');
+    if (!o.can_manage) throw err(403, 'Only an Admin or PMO Director can set the organization rules for agents');
+    const patch = b.clear ? null : guard(() => normalizeSetup(b.rules, b.matrix));
+    await q("UPDATE workspaces SET settings = CASE WHEN $2::jsonb IS NULL THEN settings - 'agent_rules' ELSE jsonb_set(settings, '{agent_rules}', $2::jsonb, true) END WHERE id = $1", [o.id, patch ? JSON.stringify(patch) : null]);
+    return { ok: true, rules: patch };
+  });
 
   return { overview, due, onEvent };
 };
