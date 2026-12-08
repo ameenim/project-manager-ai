@@ -53,7 +53,8 @@ function meta(b) {
 }
 function normalize(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
-  const instructions = text(s.instructions, 1500);
+  const instructions = text(s.instructions, 100000);
+  if (instructions.length > 1500) throw new SpecError('The instructions are too long. Keep them under 1500 characters');
   if (instructions.length < 20) throw new SpecError('Write what the agent should do in at least 20 characters');
   const mode = s.mode == null ? 'suggest' : s.mode;
   if (!MODES.includes(mode)) throw new SpecError('Choose how much the agent does on its own');
@@ -144,7 +145,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   const q = (sql, params) => store.db.query(sql, params);
   const uid = () => ctx().user.id;
   const num = (v) => (v == null ? 0 : Number(v));
-  const idOf = (s) => Number(s);
+  const idOf = (s) => { const n = Number(s); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
   const guard = (fn) => { try { return fn(); } catch (e) { if (e instanceof SpecError) throw err(400, e.message); throw e; } };
   const clean = (o) => upgrade(JSON.parse(JSON.stringify(o)));
   let have = false;
@@ -529,7 +530,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const r = await one(idOf(m[1]));
     if (!visible(r)) throw err(404, 'Agent not found');
     const withCols = await runCols();
-    const limit = Math.min(Math.max(Number(query && query.limit) || 20, 1), 50), offset = Math.max(Number(query && query.offset) || 0, 0);
+    const limit = Math.min(Math.max(Number(query && query.limit) || 20, 1), 50), offset = Math.min(Math.max(Math.floor(Number(query && query.offset)) || 0, 0), 1000000);
     const total = num((await q('SELECT count(*) AS c FROM agent_runs WHERE agent_id = $1 AND user_id = $2', [r.id, uid()])).rows[0].c);
     const rows = (await q(`SELECT id, project_id, project_name, status, result, created_at${withCols ? ', trigger, changes' : ''} FROM agent_runs WHERE agent_id = $1 AND user_id = $2 ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`, [r.id, uid()])).rows;
     return { total, runs: rows.map((x) => ({ id: x.id, project_id: x.project_id, project: x.project_name, status: x.status, result: x.result, at: x.created_at, trigger: x.trigger || 'manual', changes: x.changes || [] })) };

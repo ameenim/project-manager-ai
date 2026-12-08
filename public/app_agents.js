@@ -130,7 +130,7 @@
     ag_trig_schedule: 'Scheduled', ag_trig_manual: 'Manual',
     ag_history: 'History', ag_hist_title: '{name} history', ag_hist_showing: 'Showing {n} of {total} runs', ag_show_more: 'Show more', ag_hist_view: 'View all history',
     ag_hist_all: 'All runs', ag_hist_auto: 'Automatic', ag_hist_manual: 'Manual', ag_hist_failed: 'Failed', ag_hist_done: 'Done', ag_hist_none_f: 'No runs match this filter.',
-    ag_truncated: 'Showing the first results. Narrow the search to see more.', ag_rate_btn: 'Rate', ag_preview: 'Preview', ag_pv_label: 'Logo', ag_pv_note: 'The logo is made automatically from the name and what the agent is for.',
+    ag_load_failed: 'The community agents could not load. Check your connection and try again.', ag_retry: 'Try again', ag_truncated: 'Showing the first results. Narrow the search to see more.', ag_rate_btn: 'Rate', ag_preview: 'Preview', ag_pv_label: 'Logo', ag_pv_note: 'The logo is made automatically from the name and what the agent is for.',
     ag_sec_group_n: '{n}', ag_prev_does: 'What it does', ag_prev_reads: 'What it reads', ag_prev_mode: 'How much it does on its own'
   });
   Object.assign(PM.I18N.ar, {
@@ -141,7 +141,7 @@
     ag_trig_schedule: 'مجدول', ag_trig_manual: 'يدوي',
     ag_history: 'السجل', ag_hist_title: 'سجل {name}', ag_hist_showing: 'عرض {n} من {total} تشغيلا', ag_show_more: 'عرض المزيد', ag_hist_view: 'عرض السجل كاملا',
     ag_hist_all: 'كل التشغيلات', ag_hist_auto: 'تلقائي', ag_hist_manual: 'يدوي', ag_hist_failed: 'فشل', ag_hist_done: 'تم', ag_hist_none_f: 'لا توجد تشغيلات مطابقة.',
-    ag_truncated: 'تظهر النتائج الأولى فقط. ضيّق البحث لعرض المزيد.', ag_rate_btn: 'قيّم', ag_preview: 'معاينة', ag_pv_label: 'الشعار', ag_pv_note: 'يُنشأ الشعار تلقائيا من الاسم ومن هدف الوكيل.',
+    ag_load_failed: 'تعذر تحميل وكلاء المجتمع. تحقق من الاتصال وحاول مرة أخرى.', ag_retry: 'حاول مرة أخرى', ag_truncated: 'تظهر النتائج الأولى فقط. ضيّق البحث لعرض المزيد.', ag_rate_btn: 'قيّم', ag_preview: 'معاينة', ag_pv_label: 'الشعار', ag_pv_note: 'يُنشأ الشعار تلقائيا من الاسم ومن هدف الوكيل.',
     ag_sec_group_n: '{n}', ag_prev_does: 'ماذا يفعل', ag_prev_reads: 'ماذا يقرأ', ag_prev_mode: 'كم يفعل بنفسه'
   });
 
@@ -388,7 +388,7 @@
   async function marketTab() {
     const ov = await api('GET', '/api/agents');
     const ceiling = ov.setup.effective.rules.ceiling, mineIds = new Set(ov.custom.map((a) => a.id));
-    const st = { q: '', group: '', sort: 'rating', source: 'all', min: 0, items: [], loading: true, truncated: false };
+    const st = { q: '', group: '', sort: 'rating', source: 'all', min: 0, items: [], loading: true, truncated: false, failed: false };
     $c().innerHTML = `<div class="page ag-page wm">${head('market', ov.custom.length, ov.available ? `<button class="btn primary" id="agBuild" type="button">${icon('plus')}${esc(t('ag_build'))}</button>` : '')}<div id="agFilters" class="wm-filters card"></div><div id="agBody"></div></div>`;
     const build = document.getElementById('agBuild'); if (build) build.onclick = () => builder({ ceiling, onDone: () => { location.hash = '#/agents'; } });
     const SOURCES = ['all', 'community', 'added', 'mine'], SORTS = ['rating', 'installs', 'newest', 'name'];
@@ -404,16 +404,17 @@
     const body = () => {
       const tpls = ov.templates.filter(tplMatch);
       if (st.loading && !tpls.length) return `<div class="empty">${PM.loader.html({ size: 'md' })}</div>`;
-      if (!tpls.length && !st.items.length) return `<div class="empty">${esc(t('ag_none'))}</div>`;
+      if (!tpls.length && !st.items.length) return (st.failed ? `<div class="card ag-warn" role="alert"><span>${esc(t('ag_load_failed'))}</span><button class="btn sm" data-act="retry" type="button">${esc(t('ag_retry'))}</button></div>` : '') + `<div class="empty">${esc(t('ag_none'))}</div>`;
+      const warn = st.failed ? `<div class="card ag-warn" role="alert"><span>${esc(t('ag_load_failed'))}</span><button class="btn sm" data-act="retry" type="button">${esc(t('ag_retry'))}</button></div>` : '';
       const all = tpls.map((x) => ({ g: x.group, html: tplCard(x) })).concat(st.items.map((x) => ({ g: x.group, html: cCard(x) })));
-      return GROUPS.map((g) => ({ g, list: all.filter((x) => x.g === g) })).filter((x) => x.list.length).map((x) => `<section class="wm-section"><h2 class="wm-h">${esc(t('ag_g_' + x.g))} <span class="small muted">${x.list.length}</span></h2><div class="wm-grid">${x.list.map((y) => y.html).join('')}</div></section>`).join('') + (st.truncated ? `<p class="small muted">${esc(t('ag_truncated'))}</p>` : '');
+      return warn + GROUPS.map((g) => ({ g, list: all.filter((x) => x.g === g) })).filter((x) => x.list.length).map((x) => `<section class="wm-section"><h2 class="wm-h">${esc(t('ag_g_' + x.g))} <span class="small muted">${x.list.length}</span></h2><div class="wm-grid">${x.list.map((y) => y.html).join('')}</div></section>`).join('') + (st.truncated ? `<p class="small muted">${esc(t('ag_truncated'))}</p>` : '');
     };
     let seq = 0;
     const draw = () => { document.getElementById('agBody').innerHTML = body(); };
     const load = async () => {
-      const my = ++seq; st.loading = true; draw();
+      const my = ++seq; st.loading = true; st.failed = false; draw();
       const qs = new URLSearchParams(); if (st.q.trim()) qs.set('q', st.q.trim()); if (st.group) qs.set('group', st.group); if (st.min) qs.set('min_rating', String(st.min)); qs.set('sort', st.sort); if (st.source === 'added' || st.source === 'mine') qs.set('source', st.source);
-      try { const r = ov.available ? await api('GET', '/api/agents/market?' + qs) : { agents: [], truncated: false }; if (my !== seq) return; st.items = st.source === 'community' ? r.agents.filter((a) => !a.mine) : r.agents; st.truncated = r.truncated; } catch (e) { if (my !== seq) return; st.items = []; PM.toast(e.message, 'err'); }
+      try { const r = ov.available ? await api('GET', '/api/agents/market?' + qs) : { agents: [], truncated: false }; if (my !== seq) return; st.items = st.source === 'community' ? r.agents.filter((a) => !a.mine) : r.agents; st.truncated = r.truncated; } catch (e) { if (my !== seq) return; st.items = []; st.failed = true; PM.toast(e.message, 'err'); }
       st.loading = false; draw();
     };
     const drawFilters = () => { const box = document.getElementById('agFilters'); box.innerHTML = filters();
@@ -423,6 +424,7 @@
     drawFilters();
     document.getElementById('agBody').addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'retry') return load();
       const card = b.closest('.wm-card'), id = Number(card.dataset.id), act = b.dataset.act;
       try {
         if (act === 'copy') { const tp = ov.templates.find((x) => x.key === card.dataset.tpl); return builder({ template: tp, ceiling, onDone: () => { location.hash = '#/agents'; } }); }

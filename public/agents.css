@@ -112,3 +112,5 @@ a.ag-chip.link:hover { border-color: var(--primary); }
 .ag-hbody { padding: 0 12px 12px; }
 .ag-hbody p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-more { justify-content: center; margin-top: 12px; }
+
+.ag-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; border-color: var(--warning); color: var(--text); }
