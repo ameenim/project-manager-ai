@@ -428,6 +428,7 @@ class Meetings {
       await this.setStatus(id, 'summarizing', 'Writing the minutes');
       await this.writeMinutes(id, { userId, ctx, instructions });
       await this.setStatus(id, 'ready');
+      if (this.onReady) { try { this.onReady(userId, r.project_id); } catch (e) { /* an agent note must never fail a meeting */ } }
     } catch (e) { await this.fail(id, e); }
   }
 }

@@ -166,3 +166,16 @@ test('stored only uploads do not trigger agents', async () => {
   await s.app.api.runDueAgents(Date.now());
   assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, 0);
 });
+
+test('meeting and sync triggers: a ready meeting or a sync that found changes makes agents set for it run on that project', async () => {
+  const u = await s.user('Evt'); const { p } = await world(u.token);
+  const a = await mk(u.token, { mode: 'suggest', triggers: ['meeting', 'sync'] }); const b = await mk(u.token, { mode: 'suggest', triggers: ['upload'] });
+  reply = 'Noted.';
+  s.app.api.agentsNote('meeting', u.id, p.id); s.app.api.agentsNote('sync', u.id, p.id);
+  await s.app.api.runDueAgents(Date.now());
+  const runs = (await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs;
+  assert.deepEqual(runs.map((x) => x.trigger).sort(), ['meeting', 'sync']);
+  assert.equal((await s.call('GET', `/api/agents/${b.id}/runs`, null, u.token)).data.runs.length, 0, 'an upload only agent ignores them');
+  const e = await s.call('PUT', `/api/agents/${a.id}`, { spec: { ...SPEC, triggers: ['sync', 'bogus'] } }, u.token);
+  assert.deepEqual(e.data.agent.spec.triggers, ['manual', 'sync']);
+});

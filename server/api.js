@@ -1454,7 +1454,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
       else { const n = await processEvidence(P, d); out.push({ id: d.id, filename: d.filename, kind: d.kind, handled: 'progress', suggestions: n }); }
     }
     if (src.length) analyzeDocs(P, src).catch((e) => console.error(e));
-    if (out.some((x) => x.handled === 'progress' || x.handled === 'extraction')) AGENTS.onUpload(ctx().user.id, P.id);   // agents set to run on upload pick this up within a minute
+    if (out.some((x) => x.handled === 'progress' || x.handled === 'extraction')) AGENTS.onEvent('upload', ctx().user.id, P.id);   // agents set to run on upload pick this up within a minute
     return { results: out };
   });
   // The text of one stored document, a page at a time, so the Thinking Area can read it before writing something related.
@@ -2039,6 +2039,7 @@ Rules:
     if (changedPrefs !== prefs) { c.user.prefs = changedPrefs; await saveUser(); }
     logSync(P, { trigger, actor: ACTOR(), ok: !Object.keys(errors).length, found: Object.values(report).reduce((a, v) => a + v, 0), report, errors, ms: Date.now() - t0 });
     touch(P);
+    if (Object.values(report).some((v) => v > 0)) AGENTS.onEvent('sync', ctx().user.id, P.id);   // agents set to run when a sync brings changes
     return { report, errors };
   });
 
@@ -2511,6 +2512,7 @@ Rules:
   // A meeting belongs to one project and follows that project's roles: editors and managers capture and change,
   // viewers only read. The work itself (transcription, minutes) is in server/meetings.js.
   const meetings = new Meetings(store.db, store, ops);
+  meetings.onReady = (userId, projectId) => { if (projectId) AGENTS.onEvent('meeting', userId, projectId); };
   const live = new LiveHub(meetings, ops);
   const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
   const meetingCtx = (P) => ({
@@ -2861,7 +2863,7 @@ Rules:
     }
     return ids;
   }
-  return { createSamples, handle, stats, runAs, runDueSyncs, runDueAgents, FileResult, StreamResult, userView, saveUserFor: null, running, TODAY, captureAll, snapshots };
+  return { createSamples, handle, stats, runAs, runDueSyncs, runDueAgents, agentsNote: (k, u, p) => AGENTS.onEvent(k, u, p), FileResult, StreamResult, userView, saveUserFor: null, running, TODAY, captureAll, snapshots };
 };
 module.exports.FileResult = FileResult;
 module.exports.StreamResult = StreamResult;

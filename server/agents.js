@@ -31,7 +31,7 @@ function listFor(st) {
 const GROUPS = ['planning', 'risks', 'money', 'documents', 'meetings', 'reporting'];
 const MODES = ['notify', 'suggest', 'approve', 'auto'];          // how much an agent may do on its own, least to most
 const FOCUS = ['schedule', 'risks', 'payments', 'deliverables', 'review'];   // which facts of a project an agent reads
-const TRIGGERS = ['manual', 'daily', 'upload'];                   // when a run starts. Meeting end and sync change come later
+const TRIGGERS = ['manual', 'daily', 'upload', 'meeting', 'sync'];   // when a run starts
 const DAILY_HOUR_UTC = 5;                                          // the daily run starts after this hour (UTC), early morning in the Gulf
 const CHANGE_TYPES = ['update_progress', 'change_schedule', 'add_risks', 'payments']; // what an agent may propose today. Documents and messages come later
 const MAX_CHANGES = 5;
@@ -424,7 +424,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     let canEdit = false; try { P_(b && b.project_id, 'editor'); canEdit = true; } catch (e) { canEdit = false; }
     const spec = clean(r.run_spec);
     // only the scheduler may say a run was automatic, and only for a trigger this agent has
-    const trigger = ctx().scheduled && b && ['daily', 'upload'].includes(b.trigger) && spec.triggers.includes(b.trigger) ? b.trigger : 'manual';
+    const trigger = ctx().scheduled && b && TRIGGERS.includes(b.trigger) && b.trigger !== 'manual' && spec.triggers.includes(b.trigger) ? b.trigger : 'manual';
     if (meter()) { const stop = await meter().before(); if (stop) throw err(402, stop); }
     return { run: await execute({ r, P, spec, s, trigger, canEdit }) };
   });
@@ -438,16 +438,16 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   });
 
   // ---------- automatic runs ----------
-  // An upload only leaves a note here. The scheduler (every minute) turns notes and the daily schedule into runs, as the person.
+  // An upload, a finished meeting or a sync that found changes only leaves a note here. The scheduler (every minute) turns notes and the daily schedule into runs, as the person.
   const uploads = new Map();
-  const onUpload = (userId, projectId) => { uploads.set(`${userId}:${projectId}`, { user_id: Number(userId), project_id: Number(projectId) }); };
+  const onEvent = (kind, userId, projectId) => { if (['upload', 'meeting', 'sync'].includes(kind)) uploads.set(`${kind}:${userId}:${projectId}`, { kind, user_id: Number(userId), project_id: Number(projectId) }); };
   async function due(now = Date.now()) {
     const notes = [...uploads.values()]; uploads.clear();
     if (!(await tables()) || !(await runCols())) return [];
     const rows = (await q(`SELECT i.user_id, a.id AS agent_id, (CASE WHEN a.owner_id = i.user_id THEN a.spec ELSE COALESCE(a.published_spec, a.spec) END) AS spec
       FROM agent_installs i JOIN agents a ON a.id = i.agent_id WHERE i.paused = false LIMIT 2000`)).rows.filter((x) => x.spec && Array.isArray(x.spec.triggers) && x.spec.triggers.some((t) => t !== 'manual'));
     const jobs = [];
-    for (const n of notes) for (const x of rows) if (x.user_id === n.user_id && x.spec.triggers.includes('upload')) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: 'upload', project_id: n.project_id });
+    for (const n of notes) for (const x of rows) if (x.user_id === n.user_id && x.spec.triggers.includes(n.kind)) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: n.kind, project_id: n.project_id });
     if (new Date(now).getUTCHours() >= DAILY_HOUR_UTC) {
       for (const x of rows) {
         if (!x.spec.triggers.includes('daily')) continue;
@@ -458,7 +458,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     return jobs;
   }
 
-  return { overview, due, onUpload };
+  return { overview, due, onEvent };
 };
 
 // Any change to a built in agent goes through here. Built in agents are refused with 403, an unknown id is a 404.
