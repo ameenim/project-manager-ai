@@ -649,3 +649,8 @@ img, svg, video { max-width: 100%; }
   .nav a { padding: 8px 8px; font-size: 13px; }
   .bar .actions .btn.ghost { display: none; }
 }
+
+/* Back to top arrow: keep its size inside the grid button */
+.totop .ico { width: 20px; height: 20px; max-width: none; min-width: 20px; }
+.totop { display: flex; align-items: center; justify-content: center; }
+.totop .ico { position: relative; flex: none; margin: 0; }
