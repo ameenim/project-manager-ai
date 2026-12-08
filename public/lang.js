@@ -197,7 +197,7 @@
     'Your week as a project manager': 'أسبوعك كمدير مشروع',
     'Seven jobs that fill a project manager\'s week, with fewer steps and you still in charge.': 'سبع مهام تملأ أسبوع مدير المشروع، بخطوات أقل وأنت من يقود.',
     'Create your first project and see the platform work for you': 'أنشئ أول مشروع لك وشاهد كيف تعمل المنصة لصالحك',
-    'Your schedule, risks, payments and reports in one place. Start a 15 day free trial. No card needed.': 'جدولك ومخاطرك ودفعاتك وتقاريرك في مكان واحد. ابدأ تجربة مجانية لمدة 15 يومًا. بدون بطاقة.',
+    'Upload a contract or start a blank project. 15 day free trial. No card needed.': 'ارفع عقدًا أو ابدأ بمشروع فارغ. تجربة مجانية لمدة 15 يومًا. بدون بطاقة.',
     'Job': 'المهمة', 'Contract intake': 'استلام العقد', 'Status': 'الحالة', 'Reporting': 'التقارير', 'Recovery plans': 'خطط التعافي', 'Routine checks': 'الفحوصات الدورية', 'Portfolio view': 'نظرة على المحفظة',
     'Less typing. More steering.': 'كتابة أقل. وقيادة أكثر.',
     'Before': 'قبل',
