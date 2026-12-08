@@ -26,7 +26,7 @@
   var progress = $('#progress');
   var toTop = $('#toTop');
   var navLinks = $$('#nav a[href^="#"]');
-  var sections = ['how', 'features', 'product', 'reports', 'faq'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  var sections = ['how', 'features', 'ai', 'roles', 'product', 'reports', 'faq'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
   var ticking = false;
   function onScroll() {
     ticking = false;

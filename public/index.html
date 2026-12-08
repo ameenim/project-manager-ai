@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI Project Management Software | Project Manager AI</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Upload a contract and get a Gantt schedule, risk radar and payment tracking. AI project management software with a 15 day free trial. No card needed.">
+<meta name="description" content="Upload a contract to get a Gantt schedule, risks and payments. Plan with the Thinking Area and AI agents. 15 day free trial. No card needed.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="keywords" content="project management tool, project management software, AI project management, Gantt chart software, project risk radar, project portfolio dashboard, Microsoft Project import, project reporting">
+<meta name="keywords" content="project management tool, project management software, AI project management, AI agents for project managers, PMO software, Gantt chart software, project risk radar, project portfolio dashboard, Microsoft Project import, project reporting">
 <meta name="author" content="Project Manager AI">
 <meta name="theme-color" content="#2457d6">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Project Manager AI">
 <meta property="og:title" content="AI Project Management Software | Project Manager AI">
-<meta property="og:description" content="Upload the contract. Get the plan. AI project management with Gantt scheduling, risk radar, payment tracking and automatic reports.">
+<meta property="og:description" content="Upload the contract. Get the plan. Think it through with AI, put agents to work and scale from one project manager to a PMO.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="AI Project Management Software | Project Manager AI">
-<meta name="twitter:description" content="AI project management with Gantt scheduling, risk radar, payment tracking and automatic reports.">
+<meta name="twitter:description" content="AI project management with a Thinking Area, AI agents, Gantt scheduling, risk radar and reports for project managers and PMOs.">
 <link rel="icon" href="brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/tajawal-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
@@ -36,11 +36,16 @@
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "Project management software",
       "operatingSystem": "Web",
-      "description": "AI project management software that reads proposals, contracts and purchase orders, builds a Gantt schedule, tracks risks and payment milestones, and generates progress reports in Word, Excel and PowerPoint.",
+      "description": "AI project management software that reads proposals, contracts and purchase orders, builds a Gantt schedule, tracks risks and payment milestones, and generates progress reports in Word, Excel and PowerPoint. A Thinking Area and AI agents prepare changes that you approve, and organizations can add program, PMO and administrator roles.",
       "featureList": [
         "AI reading of proposals, contracts and purchase orders",
         "Gantt chart with dependencies, baseline and critical path",
         "Board view for task status",
+        "Thinking Area chat that prepares changes you approve with Apply",
+        "AI agents with a marketplace, rules and a permission matrix",
+        "Meeting capture with a transcript per speaker and editable minutes",
+        "Notification inbox for late tasks and payments",
+        "Organization levels with Program Manager, PMO Director, Organization Administrator and Viewer roles",
         "Updates inbox for Teams, Outlook and Jira",
         "Risk radar with probability and impact matrix",
         "Portfolio dashboard with health, schedule index and payments",
@@ -57,6 +62,10 @@
         { "@type": "Question", "name": "How does the AI read my project documents?", "acceptedAnswer": { "@type": "Answer", "text": "You upload a proposal, contract or purchase order in PDF, Word, Excel or text. The AI extracts dates, value, deliverables, requirements, risks and payment milestones. Nothing becomes final until you confirm it." } },
         { "@type": "Question", "name": "Can I import a schedule from Microsoft Project?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can import and export the standard Microsoft Project XML format. Outline levels, link types, lags, the baseline and the working calendar travel with the file." } },
         { "@type": "Question", "name": "Which tools does it connect to?", "acceptedAnswer": { "@type": "Answer", "text": "Messages from Teams, Outlook email and Jira are matched to tasks and payments as suggested changes. You can also paste a message or upload a document as evidence." } },
+        { "@type": "Question", "name": "What is the Thinking Area?", "acceptedAnswer": { "@type": "Answer", "text": "The Thinking Area is a chat that knows your projects. Ask, plan and draft in it, and it prepares changes on a card. Nothing is saved until you press Apply, and applied changes can be undone." } },
+        { "@type": "Question", "name": "What are AI agents?", "acceptedAnswer": { "@type": "Answer", "text": "Agents are helpers that work for you across the app. Start from a starter agent or build your own. Rules and a permission matrix limit what each one may change, and agents only read projects you can already open." } },
+        { "@type": "Question", "name": "Can it record my meetings?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Record a meeting or paste a transcript. You get a transcript per speaker and editable minutes, and you choose which actions, decisions and risks go to the project." } },
+        { "@type": "Question", "name": "Can I use it with a team or a PMO?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. An organization can add Program Managers, PMO Directors, an Organization Administrator, Viewers and Auditors. Each role sees the level of data that fits its job, from one project up to every program." } },
         { "@type": "Question", "name": "Does it support Arabic?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The app works in English and Arabic with a full right to left layout, and in light and dark mode." } },
         { "@type": "Question", "name": "Is there a free trial?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can start with a 15 day free trial. No card is needed." } }
       ]
@@ -102,6 +111,9 @@
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
     <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 7l9 6 9-6"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
     <symbol id="i-kanban" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 4v16M15 4v16"/></symbol>
   </defs>
 </svg>
@@ -112,8 +124,9 @@
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#how">How it works</a>
       <a href="#features">What's new</a>
+      <a href="#ai">AI agents</a>
+      <a href="#roles">Roles</a>
       <a href="#product">Product</a>
-      <a href="#reports">Reports</a>
       <a href="#faq">FAQ</a>
       <a class="btn only-m" href="login.html">Sign in</a>
       <a class="btn primary only-m" href="login.html#create">Start free trial</a>
@@ -140,7 +153,7 @@
     <div class="ls-ch" data-img="hero" data-acc="36,87,214">
       <span class="ls-k"><span>AI project management software</span></span>
       <h1 id="h1">Your contract, turned into a live plan.</h1>
-      <p>Upload it. Review what the AI found. Run the project from one place.</p>
+      <p>Upload it. Review what the AI found. Then plan, decide and delegate with AI that works inside your projects.</p>
       <div class="ls-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><button class="btn lg" type="button" data-go="1">See how it works</button></div>
     </div>
     <div class="ls-ch" data-img="review" data-acc="124,58,237">
@@ -166,22 +179,32 @@
     <div class="ls-ch" data-img="thinking" data-acc="99,102,241">
       <span class="ls-k"><i>05</i><span>Think</span><span class="ls-new">New</span></span>
       <h2>Think it through with AI.</h2>
-      <p>Ask, plan and draft in the Thinking Area. Nothing changes until you press Apply.</p>
+      <p>Ask in plain words. The Thinking Area reads your projects and prepares changes on a card. Nothing changes until you press Apply.</p>
     </div>
-    <div class="ls-ch" data-img="risk" data-acc="245,158,11">
-      <span class="ls-k"><i>06</i><span>Watch</span><span class="ls-new">New</span></span>
+    <div class="ls-ch" data-img="agents" data-acc="168,85,247">
+      <span class="ls-k"><i>06</i><span>Delegate</span><span class="ls-new">New</span></span>
+      <h2>Put AI agents to work.</h2>
+      <p>Pick a starter agent or build your own. Rules and a permission matrix decide what each one may change.</p>
+    </div>
+    <div class="ls-ch" data-img="notifications" data-acc="245,158,11">
+      <span class="ls-k"><i>07</i><span>Watch</span><span class="ls-new">New</span></span>
       <h2>Risks, late tasks and payments in one radar.</h2>
-      <p>The notification bell tells you what slipped before the client does.</p>
+      <p>Your notification inbox flags what slipped before the client does.</p>
     </div>
     <div class="ls-ch" data-img="reports" data-acc="20,184,166">
-      <span class="ls-k"><i>07</i><span>Report</span></span>
+      <span class="ls-k"><i>08</i><span>Report</span></span>
       <h2>Send the report, not the spreadsheet.</h2>
       <p>Word, Excel and PowerPoint, with your own template and logo.</p>
     </div>
     <div class="ls-ch" data-img="closure" data-acc="34,170,94">
-      <span class="ls-k"><i>08</i><span>Close</span><span class="ls-new">New</span></span>
+      <span class="ls-k"><i>09</i><span>Close</span><span class="ls-new">New</span></span>
       <h2>Close with lessons learned.</h2>
       <p>A closure checklist, a lessons learned report and a certificate of completion.</p>
+    </div>
+    <div class="ls-ch" data-img="pmo" data-acc="249,115,22">
+      <span class="ls-k"><i>10</i><span>Scale</span><span class="ls-new">New</span></span>
+      <h2>Grow from one project manager to the whole PMO.</h2>
+      <p>Add Program Managers, PMO Directors and an Organization Administrator. Each role sees the right level of data.</p>
     </div>
     <div class="ls-ch center" data-img="hero" data-acc="36,87,214">
       <span class="ls-k"><span>Your workspace</span></span>
@@ -189,7 +212,7 @@
       <p>15 day free trial. No card needed.</p>
       <div class="ls-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a></div>
     </div>
-    <div class="ls-rail" id="lsRail" role="group" aria-label="Story chapters"><button type="button" data-i="0" aria-label="Intro"></button><button type="button" data-i="1" aria-label="Read"></button><button type="button" data-i="2" aria-label="Plan"></button><button type="button" data-i="3" aria-label="Update"></button><button type="button" data-i="4" aria-label="Capture"></button><button type="button" data-i="5" aria-label="Think"></button><button type="button" data-i="6" aria-label="Watch"></button><button type="button" data-i="7" aria-label="Report"></button><button type="button" data-i="8" aria-label="Close"></button><button type="button" data-i="9" aria-label="Workspace"></button><span class="ls-lbls" aria-hidden="true"><span>Intro</span><span>Read</span><span>Plan</span><span>Update</span><span>Capture</span><span>Think</span><span>Watch</span><span>Report</span><span>Close</span><span>Workspace</span></span></div>
+    <div class="ls-rail" id="lsRail" role="group" aria-label="Story chapters"><button type="button" data-i="0" aria-label="Intro"></button><button type="button" data-i="1" aria-label="Read"></button><button type="button" data-i="2" aria-label="Plan"></button><button type="button" data-i="3" aria-label="Update"></button><button type="button" data-i="4" aria-label="Capture"></button><button type="button" data-i="5" aria-label="Think"></button><button type="button" data-i="6" aria-label="Delegate"></button><button type="button" data-i="7" aria-label="Watch"></button><button type="button" data-i="8" aria-label="Report"></button><button type="button" data-i="9" aria-label="Close"></button><button type="button" data-i="10" aria-label="Scale"></button><button type="button" data-i="11" aria-label="Workspace"></button><span class="ls-lbls" aria-hidden="true"><span>Intro</span><span>Read</span><span>Plan</span><span>Update</span><span>Capture</span><span>Think</span><span>Delegate</span><span>Watch</span><span>Report</span><span>Close</span><span>Scale</span><span>Workspace</span></span></div>
     <div class="ls-hint" id="lsHint">Scroll to explore</div>
   </div>
 </section>
@@ -198,7 +221,65 @@
 <section class="section" id="features" aria-labelledby="new-h">
   <div class="wrap">
     <div class="section-head rv" data-p="-0.04"><span class="eyebrow">What's new</span><h2 id="new-h">Fresh in this release</h2><p class="lead">The newest parts of the product, all built into the same workspace.</p></div>
-    <div class="ls-chips rv" data-rv="b"><span>Thinking Area</span><span>Meeting capture</span><span>Notification center</span><span>Widget marketplace</span><span>Your own templates</span><span>Project closure</span><span>Trends over time</span></div>
+    <div class="grid4">
+      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-spark"/></svg></span><h3>Thinking Area</h3><p>Ask, plan and draft with AI. Apply each change from a card.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-agent"/></svg></span><h3>AI agents</h3><p>Starter agents, your own agents and a permission matrix.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-mic"/></svg></span><h3>Meeting capture</h3><p>Live transcript per speaker and editable minutes.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-inbox"/></svg></span><h3>Notification inbox</h3><p>Late tasks and payments with quick actions.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-land"/></svg></span><h3>Organization levels</h3><p>Portfolios, programs and projects with drill down.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-users"/></svg></span><h3>New user types</h3><p>Program Manager, PMO Director, Organization Administrator and Viewer.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-dash"/></svg></span><h3>Widget marketplace</h3><p>Add, build and rate dashboard widgets.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-flag"/></svg></span><h3>Project closure</h3><p>A lessons learned report and a certificate of completion.</p></article>
+    </div>
+    <div class="ls-chips rv" data-rv="b"><span>Your own templates</span><span>Trends over time</span><span>Light and dark themes</span><span>English and Arabic</span></div>
+  </div>
+</section>
+
+<!-- AI: THINKING AREA AND AGENTS -->
+<section class="section" id="ai" aria-labelledby="ai-h">
+  <div class="wrap">
+    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">AI that works with you</span><h2 id="ai-h">Think it through. Then delegate.</h2><p class="lead">The Thinking Area helps you decide. Agents do the repeat work. Both stay inside your projects and wait for your approval.</p></div>
+    <div class="ai-duo">
+      <article class="ai-card rv" data-rv="l">
+        <div class="ai-shot"><img data-shot="thinking" alt="Thinking Area showing a card of proposed changes with an Apply button" loading="lazy" decoding="async"></div>
+        <div class="ai-head"><span class="tile"><svg class="ico lg"><use href="#i-spark"/></svg></span><div><h3>Thinking Area</h3><p class="ai-lead">A chat that knows your projects and prepares changes you approve.</p></div></div>
+        <ul class="ai-list">
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Ask about one project or all of them at once.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Plan a schedule, reduce risk or cover requirements from one prompt.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Every proposal arrives on a card. Apply it, edit it or cancel it.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Draft reports, widgets and saved layouts from the same chat.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>It stays in your projects. No code and no unrelated chat.</span></li>
+        </ul>
+      </article>
+      <article class="ai-card rv" data-rv="l" style="--i:1">
+        <div class="ai-shot"><img data-shot="agents" alt="Agents page with built in agents and your own agents" loading="lazy" decoding="async"></div>
+        <div class="ai-head"><span class="tile v"><svg class="ico lg"><use href="#i-agent"/></svg></span><div><h3>Agents</h3><p class="ai-lead">Helpers that do the repeat work under your rules.</p></div></div>
+        <ul class="ai-list">
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Built in agents for the Thinking Area, documents, meetings and the Watcher.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Start from a starter agent for late tasks, risks or project closeout.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Build your own agent and share it through the marketplace.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>A permission matrix sets Never, Ask me first or Act and tell me for each kind of change.</span></li>
+          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Agents read only the projects you can open. Applied changes can be undone, and one switch stops them all.</span></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="section band" id="roles" aria-labelledby="roles-h">
+  <div class="wrap">
+    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">Teams and PMOs</span><h2 id="roles-h">One platform for every role</h2><p class="lead">Start alone as a project manager. Add your organization when you are ready. Every role sees the level of data that fits its job.</p></div>
+    <ol class="ls-levels rv" data-rv="b" aria-label="Organization levels"><li>Organization</li><li>Portfolio</li><li>Program</li><li>Project</li></ol>
+    <div class="grid3">
+      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-brief"/></svg></span><h3>Project Manager</h3><p>Runs the project with full control of the schedule, risks, payments and reports. Works alone or inside programs.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-layers"/></svg></span><h3>Program Manager</h3><p>Follows every project in their programs with rolled up health and late items. Reads project content without editing it.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-land"/></svg></span><h3>PMO Director</h3><p>Owns all projects and programs. Creates programs, assigns project managers and drills down into any project.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-users"/></svg></span><h3>Organization Administrator</h3><p>Sets up people, roles, plans and governance for the organization.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:4"><span class="tile "><svg class="ico lg"><use href="#i-check"/></svg></span><h3>Viewer</h3><p>Reads dashboards and projects without changing anything. Uses no seat.</p></article>
+      <article class="card feat rv" data-rv="z" style="--i:5"><span class="tile v"><svg class="ico lg"><use href="#i-lock"/></svg></span><h3>Auditor</h3><p>Reviews the audit trail with read only access.</p></article>
+    </div>
+    <figure class="roles-shot rv" data-rv="b"><img data-shot="pmo" alt="Organization overview with programs, projects, people and items that need attention" loading="lazy" decoding="async"><figcaption class="ls-cap">The organization overview shows programs, projects, people and what needs attention.</figcaption></figure>
   </div>
 </section>
 
@@ -206,8 +287,8 @@
 <section class="section band" id="product" aria-labelledby="prod-h">
   <div class="wrap">
     <div class="section-head rv" data-p="-0.04"><span class="eyebrow">Product</span><h2 id="prod-h">See the real screens</h2><p class="lead">Captured from the running app with sample project data.</p></div>
-    <div class="ls-tabs rv" id="lsTabs" role="tablist" aria-label="Screens"><button type="button" role="tab" data-t="0" aria-selected="true">Overview</button><button type="button" role="tab" data-t="1" aria-selected="false">Review</button><button type="button" role="tab" data-t="2" aria-selected="false">Schedule</button><button type="button" role="tab" data-t="3" aria-selected="false">Risk radar</button><button type="button" role="tab" data-t="4" aria-selected="false">Updates</button><button type="button" role="tab" data-t="5" aria-selected="false">Thinking Area</button><button type="button" role="tab" data-t="6" aria-selected="false">Reports</button><button type="button" role="tab" data-t="7" aria-selected="false">Closure</button><button type="button" role="tab" data-t="8" aria-selected="false">Widgets</button></div>
-    <div class="ls-gal rv" id="lsGal" role="img" aria-label="Screens from the product"><img data-shot="hero" alt="" loading="lazy" decoding="async"><img data-shot="review" alt="" loading="lazy" decoding="async"><img data-shot="gantt" alt="" loading="lazy" decoding="async"><img data-shot="risk" alt="" loading="lazy" decoding="async"><img data-shot="inbox" alt="" loading="lazy" decoding="async"><img data-shot="thinking" alt="" loading="lazy" decoding="async"><img data-shot="reports" alt="" loading="lazy" decoding="async"><img data-shot="closure" alt="" loading="lazy" decoding="async"><img data-shot="widgets" alt="" loading="lazy" decoding="async"></div>
+    <div class="ls-tabs rv" id="lsTabs" role="tablist" aria-label="Screens"><button type="button" role="tab" data-t="0" aria-selected="true">Overview</button><button type="button" role="tab" data-t="1" aria-selected="false">Review</button><button type="button" role="tab" data-t="2" aria-selected="false">Schedule</button><button type="button" role="tab" data-t="3" aria-selected="false">Updates</button><button type="button" role="tab" data-t="4" aria-selected="false">Meetings</button><button type="button" role="tab" data-t="5" aria-selected="false">Thinking Area</button><button type="button" role="tab" data-t="6" aria-selected="false">Agents</button><button type="button" role="tab" data-t="7" aria-selected="false">Marketplace</button><button type="button" role="tab" data-t="8" aria-selected="false">Agent rules</button><button type="button" role="tab" data-t="9" aria-selected="false">Risk radar</button><button type="button" role="tab" data-t="10" aria-selected="false">Notifications</button><button type="button" role="tab" data-t="11" aria-selected="false">Reports</button><button type="button" role="tab" data-t="12" aria-selected="false">Closure</button><button type="button" role="tab" data-t="13" aria-selected="false">Widgets</button><button type="button" role="tab" data-t="14" aria-selected="false">Organization</button><button type="button" role="tab" data-t="15" aria-selected="false">People</button></div>
+    <div class="ls-gal rv" id="lsGal" role="img" aria-label="Screens from the product"><img data-shot="hero" alt="" loading="lazy" decoding="async"><img data-shot="review" alt="" loading="lazy" decoding="async"><img data-shot="gantt" alt="" loading="lazy" decoding="async"><img data-shot="inbox" alt="" loading="lazy" decoding="async"><img data-shot="meeting" alt="" loading="lazy" decoding="async"><img data-shot="thinking" alt="" loading="lazy" decoding="async"><img data-shot="agents" alt="" loading="lazy" decoding="async"><img data-shot="agents_market" alt="" loading="lazy" decoding="async"><img data-shot="agents_setup" alt="" loading="lazy" decoding="async"><img data-shot="risk" alt="" loading="lazy" decoding="async"><img data-shot="notifications" alt="" loading="lazy" decoding="async"><img data-shot="reports" alt="" loading="lazy" decoding="async"><img data-shot="closure" alt="" loading="lazy" decoding="async"><img data-shot="widgets" alt="" loading="lazy" decoding="async"><img data-shot="pmo" alt="" loading="lazy" decoding="async"><img data-shot="org_people" alt="" loading="lazy" decoding="async"></div>
     <p class="ls-cap">Light and dark themes. English and Arabic with right to left layout.</p>
   </div>
 </section>
@@ -220,6 +301,9 @@
       <tr><td>Retype the contract into a sheet</td><td>Upload and confirm</td></tr>
       <tr><td>Chase status by email</td><td>Apply suggestions</td></tr>
       <tr><td>Build the weekly report by hand</td><td>Download Word, Excel or PowerPoint</td></tr>
+      <tr><td>Think through a recovery plan alone</td><td>Ask the Thinking Area and apply the card</td></tr>
+      <tr><td>Repeat the same checks every week</td><td>Let an agent run them under your rules</td></tr>
+      <tr><td>Ask each manager for their numbers</td><td>Open the organization overview</td></tr>
       <tr><td>Lose the lessons at the end</td><td>Close with a report and a certificate</td></tr>
     </tbody></table>
   </div>
@@ -255,6 +339,10 @@
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Can I import a schedule from Microsoft Project?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. You can import and export the standard Microsoft Project XML format. Outline levels, link types, lags, the baseline and the working calendar travel with the file.</p></div></div></div>
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Which tools does it connect to?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Messages from Teams, Outlook email and Jira are matched to tasks and payments as suggested changes. You can also paste a message or upload a document as evidence, and add SharePoint, OneDrive and Jira links to each project.</p></div></div></div>
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Can I undo a change the AI suggests?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. Every suggestion waits for your decision, and every automatic change is logged and can be undone. You choose the confidence threshold for automatic updates.</p></div></div></div>
+      <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>What is the Thinking Area?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>The Thinking Area is a chat that knows your projects. Ask, plan and draft in it, and it prepares changes on a card. Nothing is saved until you press Apply, and applied changes can be undone.</p></div></div></div>
+      <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>What are AI agents?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Agents are helpers that work for you across the app. Start from a starter agent or build your own. Rules and a permission matrix limit what each one may change, and agents only read projects you can already open.</p></div></div></div>
+      <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Can it record my meetings?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. Record a meeting or paste a transcript. You get a transcript per speaker and editable minutes, and you choose which actions, decisions and risks go to the project.</p></div></div></div>
+      <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Can I use it with a team or a PMO?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. An organization can add Program Managers, PMO Directors, an Organization Administrator, Viewers and Auditors. Each role sees the level of data that fits its job, from one project up to every program.</p></div></div></div>
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Does it support Arabic?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. The app works in English and Arabic with a full right to left layout, and in light and dark mode.</p></div></div></div>
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>Is there a free trial?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Yes. You can start with a 15 day free trial. No card is needed.</p></div></div></div>
     </div>
@@ -278,7 +366,7 @@
   <div class="wrap">
     <div class="foot">
       <a class="brand" href="#top"><img src="brand/mark.svg" alt="" width="34" height="34"><span>Project Manager <b>AI</b></span></a>
-      <nav aria-label="Footer"><a href="#how">How it works</a><a href="#features">What's new</a><a href="#product">Product</a><a href="#reports">Reports</a><a href="#faq">FAQ</a><a href="login.html">Sign in</a></nav>
+      <nav aria-label="Footer"><a href="#how">How it works</a><a href="#features">What's new</a><a href="#ai">AI agents</a><a href="#roles">Roles</a><a href="#product">Product</a><a href="#reports">Reports</a><a href="#faq">FAQ</a><a href="login.html">Sign in</a></nav>
     </div>
     <div class="legal"><span>&copy; 2026 Project Manager AI</span><span>Screens on this page show sample project data.</span></div>
   </div>

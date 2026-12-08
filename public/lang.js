@@ -3,7 +3,7 @@
   'use strict';
   var AR = {
     'AI Project Management Software | Project Manager AI': 'برنامج إدارة المشاريع بالذكاء الاصطناعي | Project Manager AI',
-    'Upload a contract and get a Gantt schedule, risk radar and payment tracking. AI project management software with a 15 day free trial. No card needed.': 'ارفع عقدًا لتحصل على جدول غانت ورادار المخاطر وتتبع الدفعات. برنامج إدارة مشاريع بالذكاء الاصطناعي مع تجربة مجانية لمدة 15 يومًا دون بطاقة.',
+    'Upload a contract to get a Gantt schedule, risks and payments. Plan with the Thinking Area and AI agents. 15 day free trial. No card needed.': 'ارفع عقدًا لتحصل على جدول غانت والمخاطر والدفعات. وخطّط مع مساحة التفكير ووكلاء الذكاء الاصطناعي. تجربة مجانية 15 يومًا. بدون بطاقة.',
     'Sign in to Project Manager AI': 'تسجيل الدخول إلى Project Manager AI',
     'Sign in to Project Manager AI or start a 15 day free trial of the AI project management tool.': 'سجّل الدخول إلى Project Manager AI أو ابدأ تجربة مجانية لمدة 15 يومًا.',
     'Features': 'المزايا', 'How it works': 'كيف يعمل', 'Product': 'المنتج', 'Reports': 'التقارير', 'FAQ': 'الأسئلة الشائعة',
@@ -147,7 +147,7 @@
     'Sign in or create account': 'تسجيل الدخول أو إنشاء حساب', 'Your name': 'اسمك', 'At least 8 characters': '8 أحرف على الأقل',
     'Show password': 'إظهار كلمة المرور', 'Hide password': 'إخفاء كلمة المرور',
     'What\'s new': 'الجديد',
-    'Upload it. Review what the AI found. Run the project from one place.': 'ارفعه. راجع ما وجده الذكاء الاصطناعي. وأدر المشروع من مكان واحد.',
+    'Upload it. Review what the AI found. Then plan, decide and delegate with AI that works inside your projects.': 'ارفعه. راجع ما وجده الذكاء الاصطناعي. ثم خطّط وقرّر وفوّض بذكاء اصطناعي يعمل داخل مشاريعك.',
     'Read': 'اقرأ',
     'Update': 'حدّث',
     'Capture': 'سجّل',
@@ -168,9 +168,9 @@
     'Record the meeting. Keep the minutes.': 'سجّل الاجتماع. واحتفظ بالمحضر.',
     'A transcript per speaker, editable minutes, and actions that can go to your log and schedule.': 'نص لكل متحدث، ومحضر قابل للتعديل، وإجراءات يمكن إرسالها إلى سجلك وجدولك.',
     'Think it through with AI.': 'فكّر مع الذكاء الاصطناعي.',
-    'Ask, plan and draft in the Thinking Area. Nothing changes until you press Apply.': 'اسأل وخطّط واكتب مسوداتك في مساحة التفكير. لا يتغير شيء قبل أن تضغط تطبيق.',
+    'Ask in plain words. The Thinking Area reads your projects and prepares changes on a card. Nothing changes until you press Apply.': 'اسأل بكلماتك. مساحة التفكير تقرأ مشاريعك وتجهّز التغييرات على بطاقة. لا يتغير شيء قبل أن تضغط تطبيق.',
     'Risks, late tasks and payments in one radar.': 'المخاطر والمهام المتأخرة والدفعات في رادار واحد.',
-    'The notification bell tells you what slipped before the client does.': 'جرس الإشعارات يخبرك بما تأخر قبل أن يلاحظ العميل.',
+    'Your notification inbox flags what slipped before the client does.': 'صندوق الإشعارات ينبهك لما تأخر قبل أن يلاحظ العميل.',
     'Send the report, not the spreadsheet.': 'أرسل التقرير لا جدول البيانات.',
     'Word, Excel and PowerPoint, with your own template and logo.': 'Word وExcel وPowerPoint، بقالبك وشعارك.',
     'Close with lessons learned.': 'أغلق المشروع بالدروس المستفادة.',
@@ -206,6 +206,80 @@
     'Lose the lessons at the end': 'ضياع الدروس في النهاية',
     'Close with a report and a certificate': 'أغلق بتقرير وشهادة',
     'Screens on this page show sample project data.': 'الشاشات في هذه الصفحة تعرض بيانات مشروع تجريبية.',
+    'AI agents': 'وكلاء الذكاء الاصطناعي',
+    'Roles': 'الأدوار',
+    'Delegate': 'فوّض',
+    'Scale': 'وسّع',
+    'Put AI agents to work.': 'شغّل وكلاء الذكاء الاصطناعي.',
+    'Pick a starter agent or build your own. Rules and a permission matrix decide what each one may change.': 'اختر وكيلًا جاهزًا أو ابنِ وكيلك. القواعد ومصفوفة الصلاحيات تحدد ما يحق لكل وكيل تغييره.',
+    'Grow from one project manager to the whole PMO.': 'من مدير مشروع واحد إلى مكتب إدارة المشاريع بالكامل.',
+    'Add Program Managers, PMO Directors and an Organization Administrator. Each role sees the right level of data.': 'أضف مديري البرامج ومديري مكتب المشاريع ومسؤول المؤسسة. كل دور يرى مستوى البيانات المناسب له.',
+    'AI that works with you': 'ذكاء اصطناعي يعمل معك',
+    'Think it through. Then delegate.': 'فكّر أولًا. ثم فوّض.',
+    'The Thinking Area helps you decide. Agents do the repeat work. Both stay inside your projects and wait for your approval.': 'مساحة التفكير تساعدك على القرار. والوكلاء ينجزون العمل المتكرر. كلاهما يعمل داخل مشاريعك وينتظر موافقتك.',
+    'A chat that knows your projects and prepares changes you approve.': 'محادثة تعرف مشاريعك وتجهّز تغييرات توافق عليها.',
+    'Ask about one project or all of them at once.': 'اسأل عن مشروع واحد أو عن كل مشاريعك دفعة واحدة.',
+    'Plan a schedule, reduce risk or cover requirements from one prompt.': 'خطّط جدولًا أو قلّل المخاطر أو غطِّ المتطلبات من طلب واحد.',
+    'Every proposal arrives on a card. Apply it, edit it or cancel it.': 'كل اقتراح يصلك على بطاقة. طبّقه أو عدّله أو ألغِه.',
+    'Draft reports, widgets and saved layouts from the same chat.': 'اكتب مسودات التقارير والأدوات والتخطيطات المحفوظة من المحادثة نفسها.',
+    'It stays in your projects. No code and no unrelated chat.': 'يبقى داخل مشاريعك. بلا كود وبلا حديث خارج السياق.',
+    'Agents': 'الوكلاء',
+    'Helpers that do the repeat work under your rules.': 'مساعدون ينجزون العمل المتكرر وفق قواعدك.',
+    'Built in agents for the Thinking Area, documents, meetings and the Watcher.': 'وكلاء مدمجون لمساحة التفكير والمستندات والاجتماعات والمراقب.',
+    'Start from a starter agent for late tasks, risks or project closeout.': 'ابدأ بوكيل جاهز للمهام المتأخرة أو المخاطر أو إغلاق المشروع.',
+    'Build your own agent and share it through the marketplace.': 'ابنِ وكيلك وشاركه عبر السوق.',
+    'A permission matrix sets Never, Ask me first or Act and tell me for each kind of change.': 'مصفوفة الصلاحيات تحدد لكل نوع تغيير: أبدًا، أو اسألني أولًا، أو نفّذ وأخبرني.',
+    'Agents read only the projects you can open. Applied changes can be undone, and one switch stops them all.': 'الوكلاء يقرؤون المشاريع التي تستطيع فتحها فقط. التغييرات المطبقة يمكن التراجع عنها، ومفتاح واحد يوقفهم جميعًا.',
+    'Teams and PMOs': 'الفرق ومكاتب المشاريع',
+    'One platform for every role': 'منصة واحدة لكل دور',
+    'Start alone as a project manager. Add your organization when you are ready. Every role sees the level of data that fits its job.': 'ابدأ بمفردك كمدير مشروع. وأضف مؤسستك حين تكون جاهزًا. كل دور يرى مستوى البيانات الذي يناسب عمله.',
+    'Organization levels': 'مستويات المؤسسة',
+    'Organization': 'المؤسسة',
+    'Program': 'البرنامج',
+    'Project': 'المشروع',
+    'Project Manager': 'مدير مشروع',
+    'Runs the project with full control of the schedule, risks, payments and reports. Works alone or inside programs.': 'يدير المشروع بتحكم كامل في الجدول والمخاطر والدفعات والتقارير. يعمل بمفرده أو داخل برامج.',
+    'Program Manager': 'مدير برنامج',
+    'Follows every project in their programs with rolled up health and late items. Reads project content without editing it.': 'يتابع كل مشروع في برامجه بصحة مجمّعة وبنود متأخرة. يقرأ محتوى المشروع دون تعديله.',
+    'PMO Director': 'مدير مكتب المشاريع',
+    'Owns all projects and programs. Creates programs, assigns project managers and drills down into any project.': 'يملك كل المشاريع والبرامج. ينشئ البرامج ويعيّن مديري المشاريع ويتعمق في أي مشروع.',
+    'Organization Administrator': 'مسؤول المؤسسة',
+    'Sets up people, roles, plans and governance for the organization.': 'يُعدّ الأشخاص والأدوار والخطط والحوكمة للمؤسسة.',
+    'Viewer': 'مشاهد',
+    'Reads dashboards and projects without changing anything. Uses no seat.': 'يقرأ لوحات المتابعة والمشاريع دون تغيير أي شيء. لا يستهلك مقعدًا.',
+    'Auditor': 'مدقق',
+    'Reviews the audit trail with read only access.': 'يراجع سجل التدقيق بصلاحية قراءة فقط.',
+    'The organization overview shows programs, projects, people and what needs attention.': 'نظرة المؤسسة تعرض البرامج والمشاريع والأشخاص وما يحتاج إلى انتباه.',
+    'Ask, plan and draft with AI. Apply each change from a card.': 'اسأل وخطّط واكتب مع الذكاء الاصطناعي. وطبّق كل تغيير من بطاقة.',
+    'Starter agents, your own agents and a permission matrix.': 'وكلاء جاهزون ووكلاؤك الخاصون ومصفوفة صلاحيات.',
+    'Live transcript per speaker and editable minutes.': 'نص مباشر لكل متحدث ومحضر قابل للتعديل.',
+    'Notification inbox': 'صندوق الإشعارات',
+    'Late tasks and payments with quick actions.': 'المهام والدفعات المتأخرة مع إجراءات سريعة.',
+    'Portfolios, programs and projects with drill down.': 'محافظ وبرامج ومشاريع مع التعمق في التفاصيل.',
+    'New user types': 'أنواع مستخدمين جديدة',
+    'Program Manager, PMO Director, Organization Administrator and Viewer.': 'مدير برنامج ومدير مكتب المشاريع ومسؤول المؤسسة ومشاهد.',
+    'Add, build and rate dashboard widgets.': 'أضف أدوات لوحة المتابعة وابنها وقيّمها.',
+    'A lessons learned report and a certificate of completion.': 'تقرير دروس مستفادة وشهادة إتمام.',
+    'Light and dark themes': 'مظهر فاتح وداكن',
+    'Meetings': 'الاجتماعات',
+    'Marketplace': 'السوق',
+    'Agent rules': 'قواعد الوكلاء',
+    'Notifications': 'الإشعارات',
+    'People': 'الأشخاص',
+    'Think through a recovery plan alone': 'التفكير وحدك في خطة التعافي',
+    'Ask the Thinking Area and apply the card': 'اسأل مساحة التفكير وطبّق البطاقة',
+    'Repeat the same checks every week': 'تكرار الفحوص نفسها كل أسبوع',
+    'Let an agent run them under your rules': 'دع وكيلًا ينفذها وفق قواعدك',
+    'Ask each manager for their numbers': 'سؤال كل مدير عن أرقامه',
+    'Open the organization overview': 'افتح نظرة المؤسسة العامة',
+    'What is the Thinking Area?': 'ما هي مساحة التفكير؟',
+    'The Thinking Area is a chat that knows your projects. Ask, plan and draft in it, and it prepares changes on a card. Nothing is saved until you press Apply, and applied changes can be undone.': 'مساحة التفكير محادثة تعرف مشاريعك. اسأل وخطّط واكتب فيها، وتجهّز التغييرات على بطاقة. لا يُحفظ شيء قبل أن تضغط تطبيق، ويمكن التراجع عن التغييرات المطبقة.',
+    'What are AI agents?': 'ما هم وكلاء الذكاء الاصطناعي؟',
+    'Agents are helpers that work for you across the app. Start from a starter agent or build your own. Rules and a permission matrix limit what each one may change, and agents only read projects you can already open.': 'الوكلاء مساعدون يعملون لصالحك في التطبيق. ابدأ بوكيل جاهز أو ابنِ وكيلك. القواعد ومصفوفة الصلاحيات تحدد ما يحق لكل وكيل تغييره، والوكلاء يقرؤون المشاريع التي تستطيع فتحها فقط.',
+    'Can it record my meetings?': 'هل يمكنه تسجيل اجتماعاتي؟',
+    'Yes. Record a meeting or paste a transcript. You get a transcript per speaker and editable minutes, and you choose which actions, decisions and risks go to the project.': 'نعم. سجّل اجتماعًا أو الصق نصه. تحصل على نص لكل متحدث ومحضر قابل للتعديل، وتختار الإجراءات والقرارات والمخاطر التي تنتقل إلى المشروع.',
+    'Can I use it with a team or a PMO?': 'هل يمكنني استخدامه مع فريق أو مكتب مشاريع؟',
+    'Yes. An organization can add Program Managers, PMO Directors, an Organization Administrator, Viewers and Auditors. Each role sees the level of data that fits its job, from one project up to every program.': 'نعم. يمكن للمؤسسة إضافة مديري برامج ومديري مكتب مشاريع ومسؤول مؤسسة ومشاهدين ومدققين. كل دور يرى مستوى البيانات الذي يناسب عمله، من مشروع واحد إلى كل البرامج.',
     'Sample project data': 'بيانات مشروع تجريبية'
   };
 
@@ -217,7 +291,7 @@
   var TITLE_EN = document.title;
   var metaDesc = document.querySelector('meta[name="description"]');
   var DESC_EN = metaDesc ? metaDesc.getAttribute('content') : '';
-  var ATTRS = ['aria-label', 'title', 'placeholder'];
+  var ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
 
   function norm(s) { return s.replace(/\s+/g, ' ').trim(); }
   function tr(k) {
@@ -243,7 +317,7 @@
     }
   }
   function applyAttrs() {
-    var els = document.querySelectorAll('[aria-label],[title],[placeholder]');
+    var els = document.querySelectorAll('[aria-label],[title],[placeholder],[alt]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       for (var j = 0; j < ATTRS.length; j++) {

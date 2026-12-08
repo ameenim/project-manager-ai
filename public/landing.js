@@ -21,21 +21,25 @@
   var blobs = [document.getElementById('lsB1'), document.getElementById('lsB2')];
 
   /* size of each screen image, so the window keeps the right shape before the files arrive */
-  var META = { hero: [1300, 812], review: [1100, 725], gantt: [1300, 520], inbox: [1000, 831], thinking: [1000, 786], reports: [1100, 483], closure: [1100, 752], meeting: [640, 1046], risk: [1100, 570], widgets: [1100, 752],
-    s_sugg: [760, 211], s_stats: [760, 83], s_matrix: [420, 451], s_keys: [760, 90], s_think: [520, 172], notif: [480, 638] };
+  var META = { hero: [1300, 812], review: [1300, 812], gantt: [1300, 812], inbox: [1300, 812], meeting: [1300, 812], thinking: [1300, 812], agents: [1300, 812], agents_market: [1300, 812], agents_setup: [1300, 812],
+    notifications: [1300, 812], reports: [1300, 812], closure: [1300, 812], widgets: [1300, 812], pmo: [1300, 812], org_people: [1300, 812], risk: [972, 560],
+    s_today: [972, 180], s_stats: [972, 213], s_sugg: [972, 254], s_think: [650, 459], s_perm: [924, 550], s_agent: [924, 240], s_roles: [972, 384], s_matrix: [350, 330], s_notif: [610, 260] };
   /* window position (center x, center y), tilt and turn for each chapter, as fractions of the stage */
-  var W = [.6, .54, .62, .4, .25, .45, .58, .55, .42, .88];
-  var FR = [[.64, .52, -12, 4, 0], [.67, .5, -8, 2, 0], [.66, .5, 6, 0, -1], [.70, .5, -10, 0, 2], [.73, .5, 12, 0, -3], [.69, .5, -6, 0, 1], [.66, .5, 8, 0, 0], [.67, .5, -6, 0, -1], [.70, .5, 10, 0, 1.5], [.5, .6, 0, 0, 0]];
-  /* small cards that fly out of the window in their own chapter (D desktop, M mobile) */
+  var W = [.6, .54, .6, .54, .54, .54, .54, .54, .54, .54, .54, .88];
+  var FR = [[.64, .52, -12, 4, 0], [.67, .5, -8, 2, 0], [.66, .5, 6, 0, -1], [.70, .5, -10, 0, 2], [.69, .5, 10, 0, -1.5], [.69, .5, -6, 0, 1], [.68, .5, 8, 0, -1], [.67, .5, -8, 0, 1], [.66, .5, 6, 0, 0], [.68, .5, -6, 0, -1], [.69, .5, 10, 0, 1.5], [.5, .6, 0, 0, 0]];
+  /* small cards that fly out of the window in their own chapter (D desktop, M mobile, no M means hidden on phones) */
   var SATS = [
-    { k: 's_keys', c: 0, D: { x: .55, y: .85, w: .28, r: -2 }, M: { x: .5, y: .9, w: .86, r: 0 } },
+    { k: 's_today', c: 0, D: { x: .55, y: .87, w: .3, r: -2 }, M: { x: .5, y: .9, w: .86, r: 0 } },
     { k: 's_stats', c: 1, D: { x: .46, y: .17, w: .27, r: -3 }, M: { x: .5, y: .9, w: .8, r: 0 } },
-    { k: 's_sugg', c: 3, D: { x: .5, y: .8, w: .26, r: -3 }, M: { x: .5, y: .9, w: .8, r: -2 } },
-    { k: 's_think', c: 5, D: { x: .47, y: .82, w: .22, r: 2 }, M: { x: .5, y: .9, w: .7, r: 2 } },
-    { k: 'notif', c: 6, D: { x: .48, y: .8, w: .13, r: -3 }, M: { x: .15, y: .84, w: .28, r: -3 } },
-    { k: 's_matrix', c: 6, D: { x: .93, y: .8, w: .12, r: 3 }, M: { x: .86, y: .84, w: .26, r: 3 } }
+    { k: 's_sugg', c: 3, D: { x: .5, y: .82, w: .26, r: -3 }, M: { x: .5, y: .9, w: .8, r: -2 } },
+    { k: 's_think', c: 5, D: { x: .47, y: .74, w: .2, r: 2 }, M: { x: .5, y: .88, w: .62, r: 2 } },
+    { k: 's_perm', c: 6, D: { x: .5, y: .62, w: .2, r: -2 }, M: { x: .5, y: .88, w: .7, r: -2 } },
+    { k: 's_agent', c: 6, D: { x: .44, y: .86, w: .24, r: 2 } },
+    { k: 's_notif', c: 7, D: { x: .48, y: .8, w: .2, r: -3 }, M: { x: .5, y: .9, w: .7, r: -3 } },
+    { k: 's_matrix', c: 7, D: { x: .93, y: .8, w: .12, r: 3 } },
+    { k: 's_roles', c: 10, D: { x: .5, y: .8, w: .24, r: -2 }, M: { x: .5, y: .9, w: .8, r: -2 } }
   ];
-  var RADS = ['50%', '22%', '50% 20% 50% 20%', '36%', '50%', '14%', '50% 30%', '28%', '50%', '18%'];
+  var RADS = ['50%', '22%', '50% 20% 50% 20%', '36%', '50%', '14%', '28%', '50% 30%', '28%', '50%', '18%', '18%'];
 
   var chapters = texts.map(function (el) {
     var a = (el.getAttribute('data-acc') || '36,87,214').split(',').map(Number);
@@ -77,16 +81,17 @@
   }
   function ratio(img) { var m = META[img]; return m[0] / m[1]; }
   function frameKey(i) {
-    var f = FR[i], w = W[i], cx = f[0], cy = f[1], hm = .8, ry = f[2], rot = f[4], capw = i === 9 ? 1500 : 1180;
+    var f = FR[i], w = W[i], cx = f[0], cy = f[1], hm = .8, ry = f[2], rot = f[4], capw = i === N - 1 ? 1500 : 1180;
     if (S.mob) {
-      w = i === 4 ? .5 : .9; cx = .5; cy = i === 9 ? .62 : .64; hm = .5; ry = ry * .4; capw = 99999;
-    } else if (i === 9) { hm = .6; cy = .68; }
+      w = .9; cx = .5; cy = i === N - 1 ? .62 : .64; hm = .5; ry = ry * .4; capw = 99999;
+    } else if (i === N - 1) { hm = .6; cy = .68; }
     else { w = Math.min(w, .54); cx = Math.min(.98 - w / 2, Math.max(cx, .44 + w / 2)); }
     if (S.rtl) { cx = 1 - cx; ry = -ry; rot = -rot; }
-    return { cx: cx, cy: cy, w: w, A: ratio(chapters[i].img), hm: hm, ry: ry, rx: f[3], rot: rot, rad: i === 4 ? 36 : 22, capw: capw };
+    return { cx: cx, cy: cy, w: w, A: ratio(chapters[i].img), hm: hm, ry: ry, rx: f[3], rot: rot, rad: 22, capw: capw };
   }
   function satKey(s, j) {
     var F = frameKey(j), P = S.mob ? s.M : s.D;
+    if (!P) return { x: F.cx, y: F.cy, w: .01, r: 0, a: 0 };
     if (j === s.c) return { x: S.rtl ? 1 - P.x : P.x, y: P.y, w: P.w, r: S.rtl ? -P.r : P.r, a: 1 };
     return { x: F.cx, y: F.cy, w: P.w * .4, r: 0, a: 0 };
   }
@@ -133,7 +138,7 @@
       var A2 = sk(i0), B2 = sk(i0 + 1), x = lerp(A2.x, B2.x, t), y = lerp(A2.y, B2.y, t), s = lerp(A2.s, B2.s, t), r = lerp(A2.r, B2.r, t);
       el.style.width = s + 'px'; el.style.height = s + 'px'; el.style.borderRadius = t < .5 ? RADS[i0] : RADS[i0 + 1];
       el.style.transform = 'translate3d(' + (x - s / 2) + 'px,' + (y - s / 2) + 'px,0) rotate(' + r + 'deg)';
-      el.style.opacity = i0 + tf > 8.5 ? clamp(9 - (i0 + tf)) : .9;
+      el.style.opacity = i0 + tf > N - 1.5 ? clamp(N - 1 - (i0 + tf)) : .9;
     });
 
     var acc = accAt(p); stage.style.setProperty('--acc', acc.join(','));

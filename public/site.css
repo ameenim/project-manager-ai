@@ -642,3 +642,10 @@ img, svg, video { max-width: 100%; }
 
 /* Touch targets on a phone: the password eye and the compact brand link are at least 44px */
 @media (max-width: 600px) { .m-brand, #eyeBtn { min-height: 44px; min-width: 44px; } }
+
+/* Nav fits between the mobile menu breakpoint and wide desktops */
+.nav a { white-space: nowrap; }
+@media (min-width: 961px) and (max-width: 1240px) {
+  .nav a { padding: 8px 8px; font-size: 13px; }
+  .bar .actions .btn.ghost { display: none; }
+}

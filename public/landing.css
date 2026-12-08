@@ -104,3 +104,28 @@ html[dir="rtl"] .la-sat { transform: rotate(-2deg); }
   .ls-tabs::-webkit-scrollbar { display: none; }
   .ls-tabs button { flex: none; }
 }
+
+/* ===== AI section: Thinking Area and Agents ===== */
+.ai-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+.ai-card { display: flex; flex-direction: column; gap: 18px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l); box-shadow: var(--shadow); min-width: 0; }
+.ai-shot { border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); aspect-ratio: 1300 / 812; }
+.ai-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+.ai-head { display: flex; gap: 14px; align-items: center; }
+.ai-head h3 { margin: 0; }
+.ai-lead { color: var(--muted); font-size: 15px; margin: 2px 0 0; }
+.ai-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ai-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+.ai-list .ico { flex: none; margin-top: 3px; color: var(--success); }
+
+/* ===== Roles ===== */
+.ls-levels { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 0 0 32px; padding: 0; }
+.ls-levels li { display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); font-weight: var(--fw); box-shadow: var(--shadow); }
+.ls-levels li:not(:last-child)::after { content: ""; width: 7px; height: 7px; margin-inline-start: 6px; border-top: 2px solid var(--primary); border-inline-end: 2px solid var(--primary); transform: rotate(45deg); }
+html[dir="rtl"] .ls-levels li:not(:last-child)::after { transform: rotate(-135deg); }
+.roles-shot { margin: 40px auto 0; width: min(1060px, 100%); }
+.roles-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1300 / 812; object-fit: cover; object-position: left top; border-radius: var(--r-l); border: 1px solid var(--border); box-shadow: var(--shadow-lg); background: var(--surface); }
+.feat h3, .ai-card h3 { margin: 0; }
+
+@media (max-width: 899px) {
+  .ai-duo { grid-template-columns: minmax(0, 1fr); }
+}
