@@ -116,7 +116,15 @@ function make(db, getSessionMinutes, hooks = {}) {
     await db.query('UPDATE users SET pw_salt = $1, pw_hash = $2 WHERE id = $3', [salt, await scrypt(next, salt), userId]);
     await logoutEverywhere(userId); // every other device is signed out, this one gets a fresh session
     emit('password_changed', { userId, path: '/api/me/password' });
+    changedNotice(userId, row.email);
     return newSession(userId);
+  }
+
+  // "Your password was changed", so a person notices a change they did not make. Best effort, never blocks the change.
+  function changedNotice(userId, to) {
+    const E = require('./email').current(), m = mailer.status();
+    if (!E || !(m.configured || mailer.api.transport)) return;
+    db.query('SELECT name FROM users WHERE id = $1', [userId]).then((r) => E.send('password_changed', { to, userId, data: { name: String(((r.rows[0] || {}).name) || '').split(' ')[0], when: new Date().toUTCString().replace(/ GMT$/, ' UTC'), url: m.siteUrl ? `${m.siteUrl}/login.html` : '' } })).catch((e) => console.error('password changed email', e.message));
   }
 
   // ---------- one time reset links ----------
@@ -144,8 +152,11 @@ function make(db, getSessionMinutes, hooks = {}) {
       const r = await createResetLink(row.id, null);
       const link = `${m.siteUrl}/login.html#reset=${r.token}`;
       try {
-        await mailer.send({ to: email, subject: 'Reset your Project Manager AI password', text: `Hi ${String(row.name || '').split(' ')[0] || 'there'},\n\nUse this link to choose a new password. It works once and stops working after ${r.minutes} minutes:\n\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n\nProject Manager AI` });
-        emit('password_reset_emailed', { ip, userId: row.id, path: '/api/auth/forgot' });
+        // the email service writes it in the person's language, checks the address is not blocked and keeps the delivery log
+        const E = require('./email').current();
+        const out = E ? await E.send('reset_password', { to: email, userId: row.id, data: { name: String(row.name || '').split(' ')[0], url: link, minutes: r.minutes } }) : await mailer.send({ to: email, subject: 'Reset your Project Manager AI password', text: `Hi ${String(row.name || '').split(' ')[0] || 'there'},\n\nUse this link to choose a new password. It works once and stops working after ${r.minutes} minutes:\n\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n\nProject Manager AI` }).then(() => ({ status: 'sent' }));
+        if (out.status === 'failed') throw new Error(out.error || 'Delivery failed');
+        emit(out.status === 'sent' || out.status === 'queued' ? 'password_reset_emailed' : 'password_reset_mail_failed', { ip, userId: row.id, path: '/api/auth/forgot', ...(out.status === 'sent' || out.status === 'queued' ? {} : { detail: { error: out.status } }) });
       } catch (e) { emit('password_reset_mail_failed', { ip, userId: row.id, path: '/api/auth/forgot', detail: { error: String(e.message).slice(0, 120) } }); }
     }
     return { ok: true, mail: true };
@@ -166,6 +177,7 @@ function make(db, getSessionMinutes, hooks = {}) {
     const salt = crypto.randomBytes(16).toString('hex');
     await db.query('UPDATE users SET pw_salt = $1, pw_hash = $2 WHERE id = $3', [salt, await scrypt(password, salt), row.user_id]);
     await logoutEverywhere(row.user_id);
+    changedNotice(row.user_id, row.email);
     for (const k of [`email|${row.email}`, ...keysFor(ip, row.email)]) fails.delete(k);
     emit('password_reset_used', { ip, userId: row.user_id, path: '/api/auth/reset' });
     return { ok: true };

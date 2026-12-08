@@ -26,6 +26,10 @@ const createApi = require('./api');
 const { MODEL } = require('./claude');
 const { createChat } = require('./chat/chat');
 const { createNotifications } = require('./notifications');
+const { createEmail } = require('./email');
+const { createShares } = require('./email/shares');
+const { createRoutes: createEmailRoutes } = require('./email/routes');
+const { createJob: createEmailJob } = require('./email/job');
 const { Ops } = require('./ops');
 const createAdmin = require('./admin');
 const { Testbed } = require('./testbed');
@@ -206,7 +210,9 @@ async function createApp(opts = {}) {
   // Support tickets. opts.ticketAi and opts.ticketDispatcher let tests replace the Claude call and the GitHub dispatch.
   const tickets = new Tickets({ db, store, ops, ai: opts.ticketAi, dispatcher: opts.ticketDispatcher, version: PKG.version });
   const usage = createUsage({ db, store });
-  const admin = createAdmin({ db, store, auth, ops, usage, tickets, secLog, envChecks });
+  // Email: the service that every outgoing message goes through (see email/index.js).
+  const email = createEmail({ db, store, ops });
+  const admin = createAdmin({ db, store, auth, ops, usage, tickets, secLog, envChecks, email });
   const connectors = new Connectors(db, opts.connectorOptions || {});
   const api = createApi(store, auth, connectors, ops);
   rollups.statsFn = (P) => api.stats(P);
@@ -216,6 +222,17 @@ async function createApp(opts = {}) {
   // The Project Chat. opts.chatModel lets tests replace the model with a scripted one.
   const chat = createChat({ db, store, api, auth, ops, model: opts.chatModel });
   const notifications = createNotifications({ db, store, api });
+  const shares = createShares({ svc: email, api });
+  const emailRoutes = createEmailRoutes({ svc: email, shares });
+  const emailJob = createEmailJob({ svc: email, getNotifications: () => notifications });
+  // The queue retries failed deliveries every minute. The job sends late task alerts, digests and plan notices every hour.
+  // opts.emailJobs: false turns the timers off (tests run the same functions directly).
+  if (opts.emailJobs !== false && !opts.noScheduler) {
+    const qt = setInterval(() => email.processQueue().catch((e) => console.error('email queue', e.message)), 60e3);
+    const jt = setInterval(() => emailJob.run().catch((e) => console.error('email job', e.message)), 3600e3);
+    const pt = setInterval(() => email.prune(), 6 * 3600e3);
+    [qt, jt, pt].forEach((x) => x.unref());
+  }
   require('./chat/tools').useServices({ notifications, tickets });
   const apiLimit = limiter(Number(process.env.API_RATE || 900), 60e3);
   const signupLimit = limiter(30, 3600e3);
@@ -224,6 +241,7 @@ async function createApp(opts = {}) {
   // Sign in, sign up and reset links are limited per address on top of the lockouts, and the costly routes per person.
   const authLimit = limiter(Number(opts.authRate || process.env.AUTH_RATE || 40), 60e3);
   const adminLimit = limiter(300, 60e3);
+  const publicLimit = limiter(120, 60e3);
   const uploadLimit = limiter(Number(opts.uploadRate || 60), 60e3);
   const sessionSeconds = async () => { let m = 60; try { m = Number((await ops.config()).session_minutes) || 60; } catch (e) { /* default */ } return Math.min(30 * 86400, Math.max(60, m * 60)); };
   const origin = (req) => (process.env.SITE_URL || `${sec.isSecure(req) ? 'https' : 'http'}://${sec.hostOf(req)}`).replace(/\/+$/, '');
@@ -290,7 +308,7 @@ async function createApp(opts = {}) {
         if (ops.isReservedEmail(body && body.email) && process.env.SUPER_ADMIN_ALLOW_REGISTER !== '1') { secLog.log('reserved_email', { ip, path: p, throttleMs: 60e3 }); return json(res, 403, { error: 'This email address is reserved. Contact the administrator.' }); }
       }
       const r = kind === 'register' ? await auth.register(body) : await auth.login(body, ip);
-      if (kind === 'register') { const u0 = await auth.userForToken(r.token); await ops.ensureSubscription(u0.id); await ops.bootstrapSuperAdmins(); secLog.log('register', { ip, userId: u0.id, path: p }); }
+      if (kind === 'register') { const u0 = await auth.userForToken(r.token); await ops.ensureSubscription(u0.id); await ops.bootstrapSuperAdmins(); secLog.log('register', { ip, userId: u0.id, path: p }); email.sendVerification(u0.id).catch((e) => { if (!email.missing(e)) console.error('confirmation email', e.message); }); }
       const user = await auth.userForToken(r.token);
       // The web app sends X-Session-Mode: cookie and never receives the token itself. Scripts without that header get it as before.
       const web = String(req.headers['x-session-mode'] || '').toLowerCase() === 'cookie';
@@ -308,6 +326,12 @@ async function createApp(opts = {}) {
 
     // identity provider provisioning, signed with an organization token instead of a sign in
     if (p.startsWith('/scim/v2/')) { if (await scim.handle(req, res, url, { json, readBody, SECURITY })) return; }
+
+    // the shared report page, the links in email footers and the provider's delivery events. No sign in, so each is limited by address.
+    if (p === '/api/hooks/email' || p.startsWith('/api/public/')) {
+      if (publicLimit(ip)) { secLog.log('rate_limited', { ip, path: p, throttleMs: 60e3, key: 'public' }); return json(res, 429, { error: 'Too many requests. Wait a moment and try again.' }); }
+      if (await emailRoutes.pub(req, res, url, { json, readBody, SECURITY }, ip)) return;
+    }
 
     // the fix job calls these with a signature instead of a sign in
     if (p.startsWith('/api/hooks/tickets/')) { await tickets.hook(req, res, url, { json, readBody, SECURITY }); return; }
@@ -339,6 +363,14 @@ async function createApp(opts = {}) {
     if (p.startsWith('/api/tickets') && (await tickets.route(req, res, url, user, { json, readBody, SECURITY }))) return;
     if (p.startsWith('/api/chat') && (await chat.route(req, res, url, user, { json, readBody, SECURITY }))) return;
     if (p.startsWith('/api/notifications') && (await notifications.route(req, res, url, user, { json, readBody, SECURITY }))) return;
+    if ((p.startsWith('/api/me/email') || p.startsWith('/api/reports/shares')) && (await emailRoutes.route(req, res, url, user, { json, readBody, SECURITY }))) return;
+    // A report file shared by email or link. The browser builds the file, this keeps it behind a private link.
+    if (method === 'POST' && p === '/api/reports/share') {
+      if (uploadLimit(user.id)) { secLog.log('rate_limited', { ip, userId: user.id, path: p, throttleMs: 60e3, key: 'upload' }); return json(res, 429, { error: 'Too many uploads in a short time. Wait a minute and try again.' }); }
+      if (!String(req.headers['content-type'] || '').startsWith('multipart/form-data')) return json(res, 400, { error: 'Send the report as a file upload.' });
+      const fd = await readMultipart(req, 45 * 1024 * 1024);
+      return json(res, 200, await shares.create(user, fd, { origin: origin(req) }));
+    }
 
     let body = null;
     if (method !== 'GET' && method !== 'HEAD') {
@@ -470,7 +502,7 @@ async function createApp(opts = {}) {
 
   async function serveStatic(req, res, url) {
     const o = origin(req);
-    if (req.method === 'GET' && url.pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY }); return res.end('User-agent: *\nAllow: /\nDisallow: /app.html\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ' + o + '/sitemap.xml\n'); }
+    if (req.method === 'GET' && url.pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY }); return res.end('User-agent: *\nAllow: /\nDisallow: /app.html\nDisallow: /admin\nDisallow: /api/\nDisallow: /r/\nDisallow: /email/\n\nSitemap: ' + o + '/sitemap.xml\n'); }
     if (req.method === 'GET' && url.pathname === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + o + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n'); }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD', ...SECURITY }); return res.end(); }
     if (url.pathname === '/' || url.pathname === '/index.html') {
@@ -478,6 +510,8 @@ async function createApp(opts = {}) {
       return sendPage(req, res, path.join(ROOT, 'index.html'), (html) => html.replace('</head>', tags + '</head>'));
     }
     if (url.pathname === '/admin' || url.pathname === '/admin/') return sendPage(req, res, path.join(ROOT, 'admin.html'));
+    if (/^\/r\/[0-9a-f]{64}$/.test(url.pathname)) return sendPage(req, res, path.join(ROOT, 'report.html'));
+    if (/^\/email\/(verify|preferences|stop|report|unsubscribe)$/.test(url.pathname)) return sendPage(req, res, path.join(ROOT, 'email.html'));
     const probe = (why) => secLog.log('suspicious_request', { ip: clientIp(req), path: url.pathname, detail: { why }, throttleMs: 60e3, key: why });
     let urlPath; try { urlPath = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400, SECURITY); return res.end('Bad request'); }
     if (urlPath.includes('\0')) { probe('null byte'); res.writeHead(400, SECURITY); return res.end('Bad request'); }
@@ -572,7 +606,7 @@ async function createApp(opts = {}) {
     await store.flush();
     await db.close();
   }
-  return { server, store, db, auth, api, chat, ops, admin, tickets, workspaces, scope, rollups, orgs, programs, close };
+  return { server, store, db, auth, api, chat, ops, admin, tickets, workspaces, scope, rollups, orgs, programs, email, shares, emailJob, notifications, close };
 }
 
 module.exports = { createApp };

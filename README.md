@@ -22,6 +22,25 @@ Open http://localhost:5000 and create an account. Without a `DATABASE_URL` the s
 8. `RESEND_API_KEY` and `MAIL_FROM` (for example `Project Manager AI <no-reply@yourdomain.com>`) turn on the "Email me a reset link" button on the sign in page, together with `SITE_URL`. Without all three the page keeps the older route where an administrator creates a one time reset link. The answer is the same whether or not the address has an account, and requests are throttled per address and per network address.
 7. `APP_SECRET` is a long random text used to encrypt saved connection tokens. If it is not set, a key is generated once and kept in the database.
 
+## Email
+
+All email goes through one service with a delivery log, retries and a blocked address list. The sender is always the platform no reply address. A report email carries the project manager name in the subject and the body, and replies go to the project manager.
+
+Set these in Replit Secrets:
+
+1. `RESEND_API_KEY` is the key from your Resend account.
+2. `MAIL_FROM` is the sender, for example `Project Manager AI <no-reply@mail.yourdomain.com>`. Use a sending subdomain and add its SPF, DKIM and DMARC records in your DNS. The super admin Email page checks them.
+3. `SITE_URL` is the public https address. Every link in every email is built from it and never from the request address.
+4. `RESEND_WEBHOOK_SECRET` is optional. Create a webhook in Resend that points to `https://your-site/api/hooks/email` for delivery, bounce and complaint events. Bounces and complaints block the address automatically.
+
+What is sent:
+
+* Always sent: confirm email address, password reset, password changed, shared reports, project and organization invitations, project handover, trial ending.
+* Optional and chosen by each person in Account settings: late tasks and payments, daily or weekly digest (off by default), projects assigned to you, AI units running low. A person can also pause all optional emails, mute single projects and pick the email language.
+* Shared reports: the file is built in the browser, stored on the server and opened through a private link `/r/<token>` with an expiry, an optional passcode, a revoke button and view counts. Readers can report an email, which closes the link and blocks the reader address. Three reports in a week pause that sender.
+
+The super admin console has an Email page for the sender name, brand color, footer, limits, every template with preview and test send, the delivery log, the blocked list and abuse reports. The new tables are created by migration 19, so Publish once after pulling.
+
 ## Connecting Jira and Outlook
 
 People connect from Account settings, onboarding or project settings. The Connect button opens a step by step wizard: start, sign in and allow in a small window, then a live check and a Done screen. Tokens are encrypted and never sent to the browser.

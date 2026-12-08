@@ -627,12 +627,14 @@
         <div class="row mt"><button class="btn primary" id="acSave">${t('save')}</button></div></div>
       ${PM.onboard ? PM.onboard.accountCards() : ''}
       ${PM.data ? PM.data.accountCard() : ''}
+      ${PM.email ? PM.email.accountCard() : ''}
       <div class="card mt"><div class="card-head"><h3>${t('change_password')}</h3></div><div class="form-grid"><label class="f">${t('current_password')}<input type="password" id="pwCur" autocomplete="current-password"></label><label class="f">${t('new_password')}<input type="password" id="pwNew" autocomplete="new-password" minlength="8"></label></div><div class="row mt"><button class="btn" id="pwSave">${t('update_password')}</button></div></div>
       <div class="card mt"><div class="card-head"><h3>${t('cw_connections')}</h3></div><div class="small muted mb">${t('cw_connections_hint')}</div><div id="connHost" class="conn-list"></div></div>
       <div class="card mt"><div class="card-head"><h3>${t('ai_engine')}</h3></div><div class="row wrap"><span class="chip ${S.status.claude ? 'green' : 'amber'}">${S.status.claude ? `${t('ai_on')} (${esc(S.status.model)})` : t('ai_rules')}</span><span class="chip ${S.status.jira ? 'green' : ''}">Jira ${S.status.jira ? t('connected') : t('not_configured')}</span><span class="chip ${S.status.graph ? 'green' : ''}">Microsoft 365 ${S.status.graph ? t('connected') : t('not_configured')}</span></div><p class="small muted" style="margin-bottom:0">${t('ai_engine_hint')}</p></div></div>`;
     if ($('#connHost') && PM.connect) PM.connect.mountRows($('#connHost'));
     if (PM.onboard) PM.onboard.bindAccount($('#content'));
     if (PM.data) PM.data.bindAccount($('#content'));
+    if (PM.email) PM.email.bindAccount($('#content'));
     $('#acSave').onclick = () => busy($('#acSave'), async () => { const pe = PM.onboard ? PM.onboard.savePhone($('#acPhone').value) : ''; if (pe) { toast(pe, 'err'); $('#acPhone').focus(); return; } await api('PUT', '/api/me', { name: $('#acName').value.trim() || u.name, language: $('#acLang').value, theme: $('#acTheme').value }).then((r) => setUser(r.user)); toast(t('saved'), 'ok'); route(); });
     $('#pwSave').onclick = () => busy($('#pwSave'), async () => { const pr = await api('POST', '/api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwCur').value = ''; $('#pwNew').value = ''; toast(t('saved'), 'ok'); });
     $('#avFile').onchange = async (e) => { const f0 = e.target.files[0]; if (!f0) return; const f = await smallImage(f0, 256); const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', '/api/me/avatar', fd)); if (r) { setUser(r.user); toast(t('saved'), 'ok'); route(); } };

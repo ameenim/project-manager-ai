@@ -1,0 +1,27 @@
+/* Public pages reached from an email: the shared report page and the confirm, preferences, stop and report pages.
+   Colors and sizes come from tokens.css only. */
+html { color-scheme: light dark; }
+body.mailpage { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: var(--fw) var(--fs-body)/1.6 var(--font); display: grid; place-items: start center; padding: 40px 16px; }
+.mp-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg, 16px); box-shadow: var(--shadow-md, 0 8px 30px rgba(20,25,45,.08)); padding: 28px; }
+.mp-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-weight: var(--fw-strong); }
+.mp-brand img { width: 28px; height: 28px; }
+.mp-card h1 { margin: 0 0 6px; font-size: var(--fs-title); line-height: 1.25; }
+.mp-sub { margin: 0 0 18px; color: var(--muted); }
+.mp-table { width: 100%; border-collapse: collapse; margin: 0 0 20px; }
+.mp-table th, .mp-table td { text-align: start; padding: 9px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.mp-table th { width: 38%; color: var(--muted); font-weight: var(--fw); }
+.mp-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.mp-btn { appearance: none; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: var(--fw-strong); cursor: pointer; text-decoration: none; }
+.mp-btn:hover { background: var(--primary-600); }
+.mp-btn.ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
+.mp-btn[disabled] { opacity: .6; cursor: default; }
+.mp-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; margin: 6px 0 12px; }
+.mp-msg { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); }
+.mp-msg.bad { background: var(--danger-soft); color: var(--danger); }
+.mp-msg.good { background: var(--success-soft); color: var(--success); }
+.mp-note { margin-top: 18px; color: var(--faint); font-size: var(--fs-small); }
+.mp-note a { color: var(--muted); }
+.mp-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.mp-opt small { display: block; color: var(--muted); }
+.mp-opt select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; }
+[hidden] { display: none !important; }

@@ -14,7 +14,7 @@ const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64,
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s; };
 
-module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, secLog, envChecks }) {
+module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, secLog, envChecks, email }) {
   const q = (t, p) => db.query(t, p);
   const routes = [];
   const on = (method, re, fn) => routes.push([method, new RegExp('^/api/admin' + re + '$'), fn]);
@@ -459,6 +459,9 @@ module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, se
 
   // ---------- organizations (see admin_orgs.js) ----------
   AO.register({ on, audit, page, like });
+
+  // ---------- email (see email/admin.js) ----------
+  if (email) require('./email/admin').register({ on, audit, idOf, page, like }, { svc: email });
 
   // ---------- support tickets (see tickets.js) ----------
   if (tickets) tickets.registerAdmin({ on, audit, idOf, page, like });

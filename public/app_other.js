@@ -598,9 +598,10 @@
       const edit = (m) => { if (m) m.close(); PM.docEditor.open(g, { onSaved: () => reloadAll(), onTemplate: () => reloadAll() }); };
       if (startEditing && !slide) return edit(null);
       const m = modal({ title: g.title, size: 'xl', body: `<div class="md">${PM.mdToHtml(g.content)}</div>`, footer: '' });
-      m.setFooter(`<span class="small muted grow">${slide ? t('ed_no_edit') : t('doc_pages_note')}</span>${slide ? '' : `<button class="btn" id="dEdit">${icon('edit')}${t('edit')}</button>`}<button class="btn primary" id="dDl">${icon('dl')}${t('download_fmt', { f: f.label })}</button>`);
+      m.setFooter(`<span class="small muted grow">${slide ? t('ed_no_edit') : t('doc_pages_note')}</span>${slide ? '' : `<button class="btn" id="dEdit">${icon('edit')}${t('edit')}</button>`}<button class="btn" id="dMail">${icon('mail')}${t('em_send')}</button><button class="btn primary" id="dDl">${icon('dl')}${t('download_fmt', { f: f.label })}</button>`);
       const on = (k, fn) => { const e = $('#' + k, m.el); if (e) e.onclick = fn; };
       on('dEdit', () => edit(m));
+      on('dMail', () => { if (!PM.email) return; PM.email.open({ build: () => PM.exporter.build(g), title: g.title, kind: g.doc_type === 'minutes' || g.doc_type === 'meeting_minutes' ? 'minutes' : /closure|handover|lessons|acceptance/.test(g.doc_type || '') ? 'closure' : 'report', project_id: g.project_id || (S.project && S.project.id), report_type: g.doc_type ? String(g.doc_type).replace(/_/g, ' ') : '' }); });
       on('dDl', async () => { const ok = await busy($('#dDl', m.el), async () => { await PM.exporter.download(g); return true; }); if (ok) toast(t('download_ready'), 'ok'); });
     }
     drawDocs(); drawTpls();

@@ -705,6 +705,102 @@ const MIGRATIONS = [
   ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS trigger TEXT NOT NULL DEFAULT 'manual';
   ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS changes JSONB NOT NULL DEFAULT '[]'::jsonb;
   `,
+  // 19: email. email_log is the outbox and the delivery log in one table: a row is queued, then sent, failed, skipped or
+  // suppressed, and a bounce or complaint from the provider updates it. The rendered body is kept only while a message
+  // waits to be retried. email_suppressions holds addresses we must not mail again. email_state is one row per person
+  // with the confirmed date, the email preferences and the pause date (the users table is never altered). Everyone who
+  // exists when this arrives counts as confirmed. email_tokens holds one time confirmation links (only the hash is kept).
+  // report_shares holds a report file that was shared by email or link, with its expiry and optional passcode.
+  // email_abuse holds the "report this email" submissions from people who received a shared report.
+  `
+  CREATE TABLE IF NOT EXISTS email_log (
+    id BIGINT PRIMARY KEY,
+    template TEXT NOT NULL,
+    to_email TEXT NOT NULL,
+    user_id BIGINT,
+    sender_id BIGINT,
+    project_id BIGINT,
+    subject TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'queued',
+    error TEXT NOT NULL DEFAULT '',
+    attempts INT NOT NULL DEFAULT 0,
+    next_at TIMESTAMPTZ,
+    provider_id TEXT,
+    dedupe TEXT,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    sent_at TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS email_log_time_idx ON email_log(created_at DESC);
+  CREATE INDEX IF NOT EXISTS email_log_queue_idx ON email_log(status, next_at);
+  CREATE INDEX IF NOT EXISTS email_log_provider_idx ON email_log(provider_id);
+  CREATE INDEX IF NOT EXISTS email_log_dedupe_idx ON email_log(dedupe);
+  CREATE INDEX IF NOT EXISTS email_log_sender_idx ON email_log(sender_id, created_at);
+  CREATE TABLE IF NOT EXISTS email_suppressions (
+    email TEXT PRIMARY KEY,
+    reason TEXT NOT NULL DEFAULT 'manual',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS email_state (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    verified_at TIMESTAMPTZ,
+    prefs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    paused_until TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  INSERT INTO email_state(user_id, verified_at) SELECT id, now() FROM users ON CONFLICT (user_id) DO NOTHING;
+  CREATE TABLE IF NOT EXISTS email_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS email_tokens_user_idx ON email_tokens(user_id, kind);
+  CREATE TABLE IF NOT EXISTS report_shares (
+    id BIGINT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id BIGINT,
+    kind TEXT NOT NULL DEFAULT 'report',
+    title TEXT NOT NULL DEFAULT '',
+    project_name TEXT NOT NULL DEFAULT '',
+    report_type TEXT NOT NULL DEFAULT '',
+    period TEXT NOT NULL DEFAULT '',
+    status_line TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    filename TEXT NOT NULL,
+    mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+    size INT NOT NULL DEFAULT 0,
+    data BYTEA NOT NULL,
+    recipients JSONB NOT NULL DEFAULT '[]'::jsonb,
+    passcode_salt TEXT,
+    passcode_hash TEXT,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    views INT NOT NULL DEFAULT 0,
+    downloads INT NOT NULL DEFAULT 0,
+    last_viewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS report_shares_owner_idx ON report_shares(owner_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS report_shares_expiry_idx ON report_shares(expires_at);
+  CREATE TABLE IF NOT EXISTS email_abuse (
+    id BIGINT PRIMARY KEY,
+    share_id BIGINT,
+    owner_id BIGINT,
+    to_email TEXT NOT NULL DEFAULT '',
+    template TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS email_abuse_time_idx ON email_abuse(created_at DESC);
+  `,
 ];
 
 async function openPg(url) {

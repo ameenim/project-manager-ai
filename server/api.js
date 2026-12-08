@@ -2358,6 +2358,7 @@ Rules:
     if (await store.roleOf(P.id, u.id)) throw err(409, 'That person is already on this project');
     await store.setMember(P.id, u.id, b.role || 'editor');
     audit(P, ACTOR(), 'member_added', { summary: `Added ${u.name} as ${b.role || 'editor'}` });
+    try { const E = require('./email').current(); if (E && E.live()) E.send('project_invite', { to: u.email, userId: u.id, projectId: P.id, data: { name: String(u.name || '').split(' ')[0], pm: ctx().user.name, project: P.p.name, role: b.role || 'editor', url: E.siteUrl() ? `${E.siteUrl()}/app.html#/p/${P.id}` : '' } }).catch(() => {}); } catch (e) { /* a notice never blocks adding a person */ }
     return { members: (await store.members(P.id)).map(memberView) };
   });
   on('PUT', '/api/projects/(\\d+)/members/(\\d+)', async (m, q, b) => {

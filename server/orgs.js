@@ -345,7 +345,11 @@ class Orgs {
     const id = this.store.nid();
     await this.q('INSERT INTO workspace_invites(id, workspace_id, email, role, invited_by, scope_type, scope_id) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, wid, e, role, userId, scopeType, scopeId]);
     const w = await this.business(wid);
-    try { await mailer.send({ to: e, subject: `You are invited to ${w.name} on Project Manager AI`, text: `You have been invited to join ${w.name} as ${role.replace('_', ' ')}. Sign in with this email address and accept the invitation from the organization switcher.` }); } catch (x) { /* the invitation stays valid when the mail cannot be sent */ }
+    try {
+      const E = require('./email').current();
+      if (E && E.live()) { const who = (await this.q('SELECT name FROM users WHERE id = $1', [userId])).rows[0]; await E.send('org_invite', { to: e, userId: invitee ? invitee.id : null, data: { admin: who && who.name, org: w.name, role, url: E.siteUrl() ? `${E.siteUrl()}/app.html` : '' } }); }
+      else await mailer.send({ to: e, subject: `You are invited to ${w.name} on Project Manager AI`, text: `You have been invited to join ${w.name} as ${role.replace('_', ' ')}. Sign in with this email address and accept the invitation from the organization switcher.` });
+    } catch (x) { /* the invitation stays valid when the mail cannot be sent */ }
     return { id: String(id) };
   }
   async myInvites(userId) {
@@ -415,7 +419,11 @@ class Orgs {
     await this.q("INSERT INTO project_members(project_id, user_id, role) VALUES ($1,$2,'manager') ON CONFLICT (project_id, user_id) DO UPDATE SET role = 'manager'", [h.project_id, Number(toUser)]);
     await this.q("UPDATE project_handovers SET status = 'done', to_user_id = $2, done_at = now(), done_by = $3 WHERE id = $1", [handoverId, Number(toUser), userId]);
     const to = (await this.q('SELECT name, email FROM users WHERE id = $1', [Number(toUser)])).rows[0];
-    try { if (to) await mailer.send({ to: to.email, subject: 'A project was handed over to you', text: 'A project in your organization was handed over to you. It keeps its full history, risks, payments and meetings.' }); } catch (x) { /* best effort */ }
+    try {
+      const E = require('./email').current();
+      if (to && E && E.live()) { const pr = (await this.q("SELECT data->'p'->>'name' AS name FROM projects WHERE id = $1", [h.project_id])).rows[0]; const w = await this.business(wid).catch(() => null); await E.send('handover', { to: to.email, userId: Number(toUser), projectId: Number(h.project_id), data: { name: String(to.name || '').split(' ')[0], project: (pr && pr.name) || 'A project', org: w && w.name, url: E.siteUrl() ? `${E.siteUrl()}/app.html#/p/${h.project_id}` : '' } }); }
+      else if (to) await mailer.send({ to: to.email, subject: 'A project was handed over to you', text: 'A project in your organization was handed over to you. It keeps its full history, risks, payments and meetings.' });
+    } catch (x) { /* best effort */ }
     return { project_id: Number(h.project_id) };
   }
 

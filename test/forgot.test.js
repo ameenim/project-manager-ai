@@ -21,6 +21,7 @@ test('forgot rejects a malformed address', async () => {
 test('forgot emails a working link built from SITE_URL, and the answer does not reveal accounts', async () => {
   setup(); const sent = []; mailer.api.transport = async (m) => { sent.push(m); return { sent: true }; };
   await s.call('POST', '/api/auth/register', { name: 'Gus', email: 'gus@test.co', password: 'Pm-Test-4821' });
+  await s.until(() => sent.length); sent.length = 0; // the sign up confirmation email
   const known = await s.call('POST', '/api/auth/forgot', { email: 'gus@test.co' });
   const ghost = await s.call('POST', '/api/auth/forgot', { email: 'ghost@test.co' });
   assert.deepEqual(known.data, ghost.data); assert.equal(known.data.mail, true);

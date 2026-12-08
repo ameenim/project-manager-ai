@@ -150,7 +150,7 @@ function createNotifications({ db, store, api }) {
     }
     return false;
   }
-  return { route, list, entries, mark, planState };
+  return { route, list, entries, mark, planState, conditions };
 }
 
 module.exports = { createNotifications, planState };

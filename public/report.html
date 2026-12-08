@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared report</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/email.css">
+</head>
+<body class="mailpage">
+<main class="mp-card" id="card">
+  <div class="mp-brand"><img src="/brand/mark.svg" alt=""><span id="brand">Project Manager AI</span></div>
+  <p class="mp-sub" id="loading">Loading</p>
+  <section id="view" hidden>
+    <h1 id="title"></h1>
+    <p class="mp-sub" id="by"></p>
+    <table class="mp-table" id="facts"></table>
+    <div id="gate" hidden>
+      <label for="pass" id="passLabel">Passcode</label>
+      <input class="mp-input" id="pass" type="password" autocomplete="off" inputmode="text">
+    </div>
+    <div class="mp-row"><button class="mp-btn" id="get" type="button">Download</button></div>
+    <p class="mp-msg" id="msg" hidden role="status"></p>
+  </section>
+  <section id="gone" hidden>
+    <h1 id="goneTitle">This link is no longer available</h1>
+    <p class="mp-sub" id="goneText">Ask the sender for a new one.</p>
+  </section>
+  <p class="mp-note" id="note"></p>
+</main>
+<script src="/report.js"></script>
+</body>
+</html>

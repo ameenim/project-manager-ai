@@ -98,7 +98,7 @@
       <button type="button" class="ex-note small ${on ? 'on' : ''}" id="exNote" aria-expanded="false" aria-controls="exFlt" title="${esc(t('ex_filters_edit'))}">${icon('filter')}<span class="grow" id="exNoteT">${esc(on ? t('ex_filters_on', { f: filterText(f) }) : t('ex_filters_off'))}</span><span class="ex-edit">${esc(t('ex_filters_edit'))}${icon('chev_d')}</span></button>
       <div class="ex-flt" id="exFlt" hidden></div>
       <div class="small ex-err" id="exErr" role="alert" hidden></div></div>`,
-      footer: `<button class="btn" data-close>${esc(t('cancel'))}</button><button class="btn primary" id="exGo">${icon('file')}${esc(t('ex_go'))}</button>` });
+      footer: `<button class="btn" data-close>${esc(t('cancel'))}</button><button class="btn" id="exMail">${icon('mail')}${esc(t('em_send'))}</button><button class="btn primary" id="exGo">${icon('file')}${esc(t('ex_go'))}</button>` });
     let fmt = 'docx';
     const count = () => { const n = $$('#exList input:checked', m.el).length; $('#exCount', m.el).textContent = ` ${n}/${items.length}`; };
     $('#exFmt', m.el).onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; fmt = b.dataset.f; $$('#exFmt .ex-card', m.el).forEach((x) => { const on2 = x === b; x.classList.toggle('on', on2); x.setAttribute('aria-checked', String(on2)); }); };
@@ -121,7 +121,7 @@
         } });
       }
     };
-    $('#exGo', m.el).onclick = async () => {
+    const runExport = async (share) => {
       const ids = new Set($$('#exList input:checked', m.el).map((i) => i.dataset.id)), err = $('#exErr', m.el), go = $('#exGo', m.el);
       if (!ids.size) { err.textContent = t('ex_need_one'); err.hidden = false; return; }
       err.hidden = true; go.disabled = true; go.setAttribute('aria-busy', 'true');
@@ -135,10 +135,17 @@
         const title = portfolio ? t('ex_t_portfolio') : `${t('ex_t_project')} ${proj}`.trim();
         const meta = { project: proj, client: portfolio ? '' : (d.project && d.project.client) || '', code: portfolio ? '' : (d.project && d.project.code) || '', date: today, pm: PM.state.user && PM.state.user.name || '', filters: rd.filter_text || (PM.dashFilters.isOn(PM.dashFilters.get(o.fkey)) ? filterText(PM.dashFilters.get(o.fkey)) : '') };
         const g = { format: fmt, title, type_title: portfolio ? t('ex_t_portfolio') : t('ex_t_project'), meta, doc_type: 'dashboard', content: '', dashboard: { kpis: S.kpis, sections: S.sections, data: fmt === 'xlsx' ? dataOf(rd, o.mode()) : null } };
+        if (share) {
+          go.disabled = false; go.removeAttribute('aria-busy');
+          PM.email.open({ build: () => PM.exporter.build(g), title, kind: 'report', project_id: portfolio ? '' : (d.project && d.project.id) || '', project_name: proj, report_type: items.filter((x) => ids.has(x.id)).map((x) => x.label || x.id).slice(0, 4).join(', '), period: (meta.filters || '').slice(0, 80) });
+          return;
+        }
         const r = await PM.exporter.download(g);
         m.close(); toast(t('ex_ready') + ': ' + r.filename, 'ok');
       } catch (e) { console.error('Report export failed', e); err.textContent = t('ex_failed') + (e && e.message ? ' (' + String(e.message).slice(0, 140) + ')' : ''); err.hidden = false; go.disabled = false; go.removeAttribute('aria-busy'); }
     };
+    $('#exGo', m.el).onclick = () => runExport(false);
+    const mailBtn = $('#exMail', m.el); if (!PM.email) mailBtn.hidden = true; else mailBtn.onclick = () => runExport(true);
   }
 
   // row tables for Excel. Money columns also get an amount converted to the display currency.

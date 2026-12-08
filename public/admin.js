@@ -25,6 +25,7 @@
     alert: '<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     life: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 18-6-6 6-6"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', dl: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>',
   };
   const ic = (n) => `<svg class="sa-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -150,7 +151,7 @@
   // ---------- shell ----------
   const NAV = [
     ['overview', 'Overview', 'home'], ['users', 'Users', 'users'], ['organizations', 'Organizations', 'grid'], ['usability', 'Usability', 'route'], ['subscriptions', 'Subscriptions', 'card'], ['finance', 'Finance and income', 'coin'], ['ai', 'AI consumption', 'spark'],
-    ['projects', 'Projects', 'folder'], ['widgets', 'Widgets', 'grid'], ['config', 'Configuration', 'gear'], ['health', 'System health', 'pulse'], ['tickets', 'Tickets', 'life'], ['errors', 'Error log', 'alert'], ['security', 'Security', 'shield'], ['audit', 'Audit log', 'list'],
+    ['projects', 'Projects', 'folder'], ['widgets', 'Widgets', 'grid'], ['config', 'Configuration', 'gear'], ['email', 'Email', 'mail'], ['health', 'System health', 'pulse'], ['tickets', 'Tickets', 'life'], ['errors', 'Error log', 'alert'], ['security', 'Security', 'shield'], ['audit', 'Audit log', 'list'],
   ];
   function shell() {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -492,6 +493,94 @@
       await api('PUT', '/api/admin/config', { settings }); toast('Settings saved'); refresh();
     });
   };
+
+  // ---------- email ----------
+  // One screen with tabs: Sender and limits, Templates, Delivery log, Blocked addresses, Abuse reports.
+  VIEWS.email = async (rest) => {
+    const t0 = String(rest[0] || '').split('?')[0], tab = ['settings', 'templates', 'log', 'blocked', 'abuse'].includes(t0) ? t0 : 'settings';
+    const r = await api('GET', '/api/admin/email'); const c = r.settings, p = r.provider, st = r.stats;
+    const tabs = [['settings', 'Sender and limits'], ['templates', 'Emails'], ['log', 'Delivery log'], ['blocked', `Blocked addresses${st.suppressed ? ' (' + st.suppressed + ')' : ''}`], ['abuse', `Abuse reports${st.open_abuse ? ' (' + st.open_abuse + ')' : ''}`]];
+    const shell2 = (inner) => setView(`<div class="page">${head('Email', '', 'Every email the platform sends comes from one address. Reports show the project manager name in the subject.')}
+      ${r.available === false ? `<div class="card mb small" style="background:var(--warning-soft)"><div class="row">${ic('alert')}<div>The email tables are not in the database yet. Publish the app so the database update runs, then reload this page.</div></div></div>` : ''}
+      <div class="sa-kpis">${kpi(p.configured ? 'On' : 'Off', 'Email service', p.configured ? `${esc(p.from_address || '')}` : 'Add the secrets below', p.configured ? 'good' : 'bad')}${kpi(nf(st.sent7), 'Sent, 7 days', `${nf(st.failed7)} failed, ${nf(st.bounced7)} bounced`, st.failed7 ? 'warn' : 'good')}${kpi(nf(st.queued), 'Waiting to retry', '', st.queued ? 'warn' : 'good')}${kpi(nf(st.suppressed), 'Blocked addresses', 'Bounced, complained or blocked', '')}</div>
+      <div class="tabs mt" role="tablist">${tabs.map(([k, l]) => `<a class="tab ${k === tab ? 'active' : ''}" role="tab" href="#/email/${k}">${esc(l)}</a>`).join('')}</div><div class="mt">${inner}</div></div>`);
+    const tog = (k, on) => `<button class="tgl ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" data-k="${k}" data-t="bool"></button>`;
+    const num2 = (k, v, min, max) => `<input type="number" class="in" data-k="${k}" data-t="int" min="${min}" max="${max}" value="${esc(v)}" style="width:110px">`;
+    const txt = (k, v, ph) => `<input type="text" class="in" data-k="${k}" data-t="text" value="${esc(v)}" placeholder="${esc(ph || '')}" style="width:280px">`;
+    const row2 = (b, d, ctl) => `<div class="sa-cfg-row"><div><b>${esc(b)}</b><div class="d">${esc(d)}</div></div><div>${ctl}</div></div>`;
+    const collect = (root) => { const o = {}; $$('[data-k]', root).forEach((el) => { const k = el.dataset.k; if (el.dataset.t === 'bool') o[k] = el.classList.contains('on'); else if (el.dataset.t === 'int') o[k] = el.value === '' ? NaN : Number(el.value); else o[k] = el.value; }); return o; };
+    const bindTgl = (root) => $$('.tgl', root).forEach((b) => (b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }));
+    if (tab === 'settings') {
+      shell2(`<section class="card"><div class="card-head"><h3>Provider</h3><button class="btn sm" id="dom">Check DNS records</button></div>
+        <dl class="sa-dl"><dt>Provider</dt><dd>${esc(p.name)}</dd><dt>API key</dt><dd>${p.api_key ? chip('green', 'Set') : chip('red', 'Missing')}</dd><dt>Sender address</dt><dd>${p.from_address ? esc(p.from_address) : chip('red', 'Missing')}</dd><dt>Site address for links</dt><dd>${p.site_url ? esc(p.site_url) : chip('red', 'Missing')}</dd><dt>Delivery events</dt><dd>${p.webhook_secret ? chip('green', 'Signed events on') : chip('amber', 'Not set')}</dd></dl>
+        <p class="small muted" style="margin:8px 0 0">${esc(p.note || '')}</p><div id="domOut"></div>
+        <div class="row mt"><button class="btn" id="testBtn">Send a test to me</button><select id="testKey" class="in">${r.templates.map((t) => `<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('')}</select><select id="testLang" class="in"><option value="en">English</option><option value="ar">Arabic</option></select></div></section>
+        <section class="card mt"><div class="card-head"><h3>Sender and style</h3><button class="btn primary sm" id="saveSet">Save changes</button></div><div class="sa-cfg" id="cfgE">
+        ${row2('Sender name', 'Shown as the name of the sender. The address is always the platform no reply address.', txt('sender_name', c.sender_name))}
+        ${row2('Replies go to the project manager', 'On report emails only. Other emails say do not reply.', tog('reply_to_pm', c.reply_to_pm))}
+        ${row2('Brand color', 'Buttons and the header line in every email. Example #2F55E4', txt('brand_color', c.brand_color, '#2F55E4'))}
+        ${row2('Footer text', 'One line under every email. Leave empty for none.', txt('footer_text', c.footer_text))}
+        ${row2('Company address', 'Shown in the footer of optional emails. Required by many countries for marketing style mail.', txt('legal_address', c.legal_address))}
+        ${row2('Support email', 'Where readers can reach you.', txt('support_email', c.support_email))}</div></section>
+        <section class="card mt"><div class="card-head"><h3>Report sharing</h3><button class="btn primary sm" id="saveSet2">Save changes</button></div><div class="sa-cfg" id="cfgS">
+        ${row2('Link lasts by default (days)', 'Used when the project manager does not choose.', num2('link_days_default', c.link_days_default, 1, 365))}
+        ${row2('Longest a link may last (days)', '', num2('link_days_max', c.link_days_max, 1, 365))}
+        ${row2('Allow a passcode', 'The passcode is never in the email.', tog('passcode_allowed', c.passcode_allowed))}
+        ${row2('Allow the headline status in the email', 'Off keeps project status out of the inbox. Each sender still chooses per report.', tog('status_in_body_allowed', c.status_in_body_allowed))}
+        ${row2('People per send', '', num2('max_recipients', c.max_recipients, 1, 50))}
+        ${row2('Recipients per sender per day', '0 stops sharing by email.', num2('daily_cap', c.daily_cap, 0, 1000))}
+        ${row2('Largest file (MB)', '', num2('max_file_mb', c.max_file_mb, 1, 40))}
+        ${row2('Sender must confirm their email', 'Stops new accounts from mailing reports at once.', tog('require_verified_for_share', c.require_verified_for_share))}</div></section>
+        <section class="card mt"><div class="card-head"><h3>Optional emails people can choose</h3><button class="btn primary sm" id="saveCat">Save changes</button></div><div class="sa-cfg" id="cfgC">
+        ${r.categories.map((k) => row2(k.label, k.hint, `<label class="row" style="gap:6px">Offer ${tog('off_' + k.key, c.categories_offered[k.key])}</label><select class="in" data-cd="${esc(k.key)}">${k.freq.map((f) => `<option value="${f}" ${c.category_defaults[k.key] === f ? 'selected' : ''}>Default ${f}</option>`).join('')}</select>`)).join('')}</div></section>`);
+      bindTgl(view());
+      const saveWith = (btn, id, extra) => { btn.onclick = () => busy(btn, async () => { const settings = collect($(id)); if (extra) extra(settings); await api('PUT', '/api/admin/email/settings', { settings }); toast('Email settings saved'); refresh(); }); };
+      saveWith($('#saveSet'), '#cfgE'); saveWith($('#saveSet2'), '#cfgS');
+      $('#saveCat').onclick = () => busy($('#saveCat'), async () => { const o = {}, d = {}; r.categories.forEach((k) => { o[k.key] = $(`[data-k="off_${k.key}"]`).classList.contains('on'); d[k.key] = $(`[data-cd="${k.key}"]`).value; }); await api('PUT', '/api/admin/email/settings', { settings: { categories_offered: o, category_defaults: d } }); toast('Saved'); refresh(); });
+      $('#dom').onclick = () => busy($('#dom'), async () => { const d = await api('GET', '/api/admin/email/domain'); $('#domOut').innerHTML = d.domain ? `<table class="tbl small mt"><tbody>${d.checks.map((x) => `<tr><td><b>${esc(x.id)}</b></td><td>${x.level === 'ok' ? chip('green', 'Found') : x.level === 'warn' ? chip('amber', 'Check it') : chip('gray', 'Not found')}</td><td class="muted">${esc(x.note)}</td></tr>`).join('')}</tbody></table><p class="small muted">Checked for ${esc(d.domain)}. Use a sending subdomain such as mail.yourcompany.com.</p>` : '<p class="small muted">Set the sender address first.</p>'; });
+      $('#testBtn').onclick = () => busy($('#testBtn'), async () => { const o = await api('POST', '/api/admin/email/test', { key: $('#testKey').value, lang: $('#testLang').value }); toast(o.status === 'sent' ? `Test sent to ${o.to}` : `Test result: ${o.status}${o.error ? ', ' + o.error : ''}`, o.status === 'sent' ? undefined : 'err'); });
+    } else if (tab === 'templates') {
+      const groups = {}; r.templates.forEach((t) => (groups[t.group] = groups[t.group] || []).push(t));
+      shell2(Object.entries(groups).map(([g, list]) => `<section class="card mb"><div class="card-head"><h3>${esc(g)}</h3></div><table class="tbl"><tbody>${list.map((t) => `<tr><td><b>${esc(t.label)}</b><div class="small muted">${t.mandatory ? 'Always sent' : 'Optional, people can turn it off'}${t.override && (t.override.subject || t.override.intro) ? ' · Edited' : ''}</div></td><td>${t.mandatory ? chip('gray', 'Required') : tog('en_' + t.key, t.enabled)}</td><td style="text-align:end"><button class="btn sm" data-ed="${esc(t.key)}">Edit and preview</button></td></tr>`).join('')}</tbody></table></section>`).join(''));
+      bindTgl(view());
+      $$('[data-k^="en_"]').forEach((b) => b.addEventListener('click', () => busy(null, async () => { await api('PUT', '/api/admin/email/templates/' + b.dataset.k.slice(3), { enabled: b.classList.contains('on') }); toast('Saved'); })));
+      $$('[data-ed]').forEach((b) => (b.onclick = () => editTemplate(r.templates.find((t) => t.key === b.dataset.ed))));
+    } else if (tab === 'log') {
+      const q = new URLSearchParams(location.hash.split('?')[1] || '');
+      const l = await api('GET', '/api/admin/email/log?' + qs({ status: q.get('status'), template: q.get('template'), q: q.get('q'), page: q.get('page') }));
+      const chipFor = (s) => chip(s === 'sent' || s === 'delivered' ? 'green' : s === 'failed' || s === 'bounced' || s === 'complained' ? 'red' : s === 'queued' ? 'amber' : 'gray', s);
+      shell2(`<div class="row wrap mb"><input class="in" id="lq" placeholder="Search address or subject" value="${esc(q.get('q') || '')}"><select class="in" id="ls"><option value="">Any status</option>${['sent', 'delivered', 'queued', 'failed', 'bounced', 'complained', 'skipped', 'suppressed'].map((s) => `<option ${q.get('status') === s ? 'selected' : ''}>${s}</option>`).join('')}</select><select class="in" id="lt"><option value="">Any email</option>${r.templates.map((t) => `<option value="${esc(t.key)}" ${q.get('template') === t.key ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select><button class="btn" id="lgo">Filter</button></div>
+        ${l.available === false ? '<p class="muted">No delivery log yet.</p>' : `<table class="tbl small"><thead><tr><th>When</th><th>Email</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody>${l.entries.map((e) => `<tr><td>${esc(dt(e.at))}</td><td>${esc(e.template)}</td><td>${esc(e.to)}</td><td>${esc(e.subject)}</td><td>${chipFor(e.status)}${e.error ? `<div class="muted">${esc(e.error)}</div>` : ''}</td><td>${e.retryable ? `<button class="btn sm" data-rt="${e.id}">Send again</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nothing here yet.</td></tr>'}</tbody></table><p class="small muted mt">${nf(l.total)} messages. The text of a message is not kept after it is sent.</p>`}`);
+      $('#lgo').onclick = () => { location.hash = '#/email/log?' + qs({ q: $('#lq').value.trim(), status: $('#ls').value, template: $('#lt').value }); };
+      $$('[data-rt]').forEach((b) => (b.onclick = () => busy(b, async () => { const o = await api('POST', `/api/admin/email/log/${b.dataset.rt}/retry`, {}); toast(o.status === 'sent' ? 'Sent' : `Result: ${o.status}`); refresh(); })));
+    } else if (tab === 'blocked') {
+      const l = await api('GET', '/api/admin/email/suppressions');
+      shell2(`<section class="card"><div class="card-head"><h3>Blocked addresses</h3></div><p class="small muted" style="margin-top:0">The platform never emails these addresses, not even security emails. Bounces and complaints are added here by the provider events.</p>
+        <div class="row mb"><input class="in" id="sb" placeholder="name@company.com" style="width:260px"><input class="in" id="sn" placeholder="Note (optional)" style="width:240px"><button class="btn primary" id="sadd">Block address</button></div>
+        <table class="tbl small"><thead><tr><th>Address</th><th>Reason</th><th>Added</th><th></th></tr></thead><tbody>${l.entries.map((e) => `<tr><td>${esc(e.email)}</td><td>${esc(e.reason)}${e.note ? `<div class="muted">${esc(e.note)}</div>` : ''}</td><td>${esc(dt(e.at))}</td><td><button class="btn sm" data-un="${esc(e.email)}">Unblock</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No blocked addresses.</td></tr>'}</tbody></table></section>`);
+      $('#sadd').onclick = () => busy($('#sadd'), async () => { await api('POST', '/api/admin/email/suppressions', { email: $('#sb').value, note: $('#sn').value }); toast('Address blocked'); refresh(); });
+      $$('[data-un]').forEach((b) => (b.onclick = async () => { if (!await confirmDlg({ title: 'Unblock this address?', message: `${esc(b.dataset.un)} will receive email again. Only do this if the person asked you to.`, ok: 'Unblock' })) return; await busy(b, async () => { await api('DELETE', '/api/admin/email/suppressions/' + encodeURIComponent(b.dataset.un)); toast('Address unblocked'); refresh(); }); }));
+    } else {
+      const l = await api('GET', '/api/admin/email/abuse');
+      shell2(`<section class="card"><div class="card-head"><h3>Abuse reports</h3></div><p class="small muted" style="margin-top:0">A reader reported a shared report email. The link is already closed and the reader address is blocked. Three reports in a week pause that sender automatically.</p>
+        <table class="tbl small"><thead><tr><th>When</th><th>Reader</th><th>Report</th><th>Sender</th><th>Status</th><th></th></tr></thead><tbody>${l.entries.map((e) => `<tr><td>${esc(dt(e.at))}</td><td>${esc(e.reader)}</td><td>${esc(e.title)}</td><td>${esc(e.owner || '')}<div class="muted">${esc(e.owner_email || '')}</div></td><td>${chip(e.status === 'open' ? 'amber' : e.status === 'blocked' ? 'red' : 'gray', e.status)}</td><td style="white-space:nowrap">${e.status === 'open' ? `<button class="btn sm" data-ab="dismiss" data-id="${e.id}">Dismiss</button> ` : ''}${e.status === 'blocked' ? `<button class="btn sm" data-ab="unblock_sender" data-id="${e.id}">Unblock sender</button>` : `<button class="btn sm danger" data-ab="block_sender" data-id="${e.id}">Block sender</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No reports. That is good news.</td></tr>'}</tbody></table></section>`);
+      $$('[data-ab]').forEach((b) => (b.onclick = () => busy(b, async () => { await api('POST', `/api/admin/email/abuse/${b.dataset.id}`, { action: b.dataset.ab }); toast('Saved'); refresh(); })));
+    }
+  };
+  function editTemplate(t) {
+    const m = modal({ title: t.label, size: 'xl', body: `<div class="form-grid" style="grid-template-columns:1fr 1fr;align-items:start"><div>
+      <label class="f">Subject<input type="text" id="tSub" maxlength="150" value="${esc((t.override || {}).subject || '')}" placeholder="Leave empty to use the standard subject"></label>
+      <label class="f">Opening text<textarea id="tIntro" rows="4" maxlength="500" placeholder="Leave empty to use the standard text">${esc((t.override || {}).intro || '')}</textarea></label>
+      <p class="small muted">You can use {{name}} for the person first name. Links, addresses and requests for passwords are not allowed. The report subject always starts with the project manager name.</p>
+      <div class="row"><select id="tLang" class="in"><option value="en">English</option><option value="ar">Arabic</option></select><button class="btn" id="tPrev">Preview</button><button class="btn" id="tTest">Send test to me</button></div></div>
+      <div><div class="small muted" id="tSubj" style="margin-bottom:6px"></div><iframe id="tFrame" title="Preview" sandbox="" style="width:100%;height:460px;border:1px solid var(--border);border-radius:10px;background:#fff"></iframe></div></div>`,
+      footer: '<button class="btn" data-close>Close</button><button class="btn primary" id="tSave">Save</button>' });
+    const prev = async () => { const o = await api('GET', `/api/admin/email/preview?key=${encodeURIComponent(t.key)}&lang=${$('#tLang', m.el).value}`); $('#tSubj', m.el).textContent = 'Subject: ' + o.subject; $('#tFrame', m.el).srcdoc = o.html; };
+    $('#tPrev', m.el).onclick = () => busy($('#tPrev', m.el), prev);
+    $('#tSave', m.el).onclick = () => busy($('#tSave', m.el), async () => { await api('PUT', '/api/admin/email/templates/' + t.key, { subject: $('#tSub', m.el).value, intro: $('#tIntro', m.el).value }); toast('Saved'); t.override = { subject: $('#tSub', m.el).value, intro: $('#tIntro', m.el).value }; await prev(); });
+    $('#tTest', m.el).onclick = () => busy($('#tTest', m.el), async () => { const o = await api('POST', '/api/admin/email/test', { key: t.key, lang: $('#tLang', m.el).value }); toast(o.status === 'sent' ? `Test sent to ${o.to}` : `Test result: ${o.status}`, o.status === 'sent' ? undefined : 'err'); });
+    prev().catch(() => {});
+  }
 
   // ---------- system health ----------
   VIEWS.health = async () => {
