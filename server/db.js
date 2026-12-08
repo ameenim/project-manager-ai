@@ -643,6 +643,63 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS scim_tokens_ws_idx ON scim_tokens(workspace_id);
   `,
+  // 17: the agent marketplace. An agent is plain data: a title, instructions, when it runs and how much it may do on its own. It is
+  // never code. published_spec is what other people run, so editing a draft never changes an agent someone already added. Ratings are
+  // one per person. agent_installs holds who uses which agent and whether it is paused. agent_settings holds each person's rules and
+  // permission matrix. agent_runs keeps what an agent found. The app works without these tables (a published app gets them when
+  // Publish applies the schema) and then leaves the custom agents off.
+  `
+  CREATE TABLE IF NOT EXISTS agents (
+    id BIGINT PRIMARY KEY,
+    owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    grp TEXT NOT NULL,
+    spec JSONB NOT NULL,
+    published_spec JSONB,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','unpublished')),
+    version INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    published_at TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS agents_status_idx ON agents(status, published_at);
+  CREATE INDEX IF NOT EXISTS agents_owner_idx ON agents(owner_id);
+  CREATE TABLE IF NOT EXISTS agent_ratings (
+    agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (agent_id, user_id)
+  );
+  CREATE TABLE IF NOT EXISTS agent_installs (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    paused BOOLEAN NOT NULL DEFAULT false,
+    added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, agent_id)
+  );
+  CREATE INDEX IF NOT EXISTS agent_installs_agent_idx ON agent_installs(agent_id);
+  CREATE TABLE IF NOT EXISTS agent_settings (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    rules JSONB NOT NULL DEFAULT '{}'::jsonb,
+    matrix JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS agent_runs (
+    id BIGINT PRIMARY KEY,
+    agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id BIGINT,
+    project_name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'done' CHECK (status IN ('done','failed')),
+    result TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS agent_runs_agent_idx ON agent_runs(agent_id, user_id, created_at DESC);
+  `,
 ];
 
 async function openPg(url) {

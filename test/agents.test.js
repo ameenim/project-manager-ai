@@ -48,11 +48,11 @@ test('the server refuses every change to a built in agent', async () => {
   assert.equal(still.data.agents.length, 4);
 });
 
-test('an unknown agent is not found and creating one is not open yet', async () => {
+test('an unknown agent is not found and an empty definition is refused', async () => {
   const u = await s.user('Unknown');
   assert.equal((await s.call('DELETE', '/api/agents/nope', {}, u.token)).status, 404);
   assert.equal((await s.call('PUT', '/api/agents/nope', {}, u.token)).status, 404);
-  assert.equal((await s.call('POST', '/api/agents', { name: 'mine' }, u.token)).status, 404);
+  assert.equal((await s.call('POST', '/api/agents', { name: 'mine' }, u.token)).status, 400, 'creating needs a real definition');
 });
 
 test('signing in is required', async () => {
@@ -97,4 +97,9 @@ test('the style uses tokens only', () => {
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(css), 'no hex colors');
   assert.ok(!/rgba?\(/i.test(css), 'no rgb colors');
   assert.ok(!/font-size:\s*\d/.test(css), 'font sizes are tokens');
+});
+
+test('the screen has the three tabs, the marketplace and the builder', () => {
+  const js = read('app_agents.js');
+  for (const need of ["'#/agents/market'", "'#/agents/setup'", 'marketTab', 'setupTab', 'builder(', 'runDialog', 'detailDialog', '/api/agents/market', '/api/agents/setup', '/install', '/publish', '/pause']) assert.ok(js.includes(need), need);
 });
