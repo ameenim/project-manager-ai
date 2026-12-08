@@ -121,6 +121,51 @@
   const GROUPS = ['planning', 'risks', 'money', 'documents', 'meetings', 'reporting'];
   const FOCUS = ['schedule', 'risks', 'payments', 'deliverables', 'review'];
   const MODES = ['notify', 'suggest', 'approve', 'auto'];
+
+  Object.assign(PM.I18N.en, {
+    ag_f_onsched: 'On a schedule', ag_s_repeat: 'Repeat', ag_s_at: 'Time of day', ag_s_dom: 'Day of the month', ag_s_days: 'Days of the week',
+    ag_k_daily: 'Every day', ag_k_weekdays: 'Every weekday, Monday to Friday', ag_k_weekly: 'Weekly, on days I choose', ag_k_monthly: 'Monthly, on a date',
+    ag_s_last_day: 'Last day of the month', ag_s_daily: 'Every day at {time}', ag_s_weekdays: 'Every weekday at {time}', ag_s_weekly: 'Every {days} at {time}',
+    ag_s_monthly: 'Monthly on day {day} at {time}', ag_s_lastm: 'Monthly on the last day at {time}', ag_s_sum: 'Schedule: {text}', ag_s_pick_day: 'Pick at least one day.',
+    ag_trig_schedule: 'Scheduled', ag_trig_manual: 'Manual',
+    ag_history: 'History', ag_hist_title: '{name} history', ag_hist_showing: 'Showing {n} of {total} runs', ag_show_more: 'Show more', ag_hist_view: 'View all history',
+    ag_hist_all: 'All runs', ag_hist_auto: 'Automatic', ag_hist_manual: 'Manual', ag_hist_failed: 'Failed', ag_hist_done: 'Done', ag_hist_none_f: 'No runs match this filter.',
+    ag_truncated: 'Showing the first results. Narrow the search to see more.', ag_rate_btn: 'Rate', ag_preview: 'Preview', ag_pv_label: 'Logo', ag_pv_note: 'The logo is made automatically from the name and what the agent is for.',
+    ag_sec_group_n: '{n}', ag_prev_does: 'What it does', ag_prev_reads: 'What it reads', ag_prev_mode: 'How much it does on its own'
+  });
+  Object.assign(PM.I18N.ar, {
+    ag_f_onsched: 'حسب جدول زمني', ag_s_repeat: 'التكرار', ag_s_at: 'وقت اليوم', ag_s_dom: 'يوم الشهر', ag_s_days: 'أيام الأسبوع',
+    ag_k_daily: 'كل يوم', ag_k_weekdays: 'كل يوم عمل من الاثنين إلى الجمعة', ag_k_weekly: 'أسبوعيا في أيام أختارها', ag_k_monthly: 'شهريا في تاريخ محدد',
+    ag_s_last_day: 'آخر يوم في الشهر', ag_s_daily: 'كل يوم الساعة {time}', ag_s_weekdays: 'كل يوم عمل الساعة {time}', ag_s_weekly: 'كل {days} الساعة {time}',
+    ag_s_monthly: 'شهريا في اليوم {day} الساعة {time}', ag_s_lastm: 'شهريا في آخر يوم الساعة {time}', ag_s_sum: 'الجدول: {text}', ag_s_pick_day: 'اختر يوما واحدا على الأقل.',
+    ag_trig_schedule: 'مجدول', ag_trig_manual: 'يدوي',
+    ag_history: 'السجل', ag_hist_title: 'سجل {name}', ag_hist_showing: 'عرض {n} من {total} تشغيلا', ag_show_more: 'عرض المزيد', ag_hist_view: 'عرض السجل كاملا',
+    ag_hist_all: 'كل التشغيلات', ag_hist_auto: 'تلقائي', ag_hist_manual: 'يدوي', ag_hist_failed: 'فشل', ag_hist_done: 'تم', ag_hist_none_f: 'لا توجد تشغيلات مطابقة.',
+    ag_truncated: 'تظهر النتائج الأولى فقط. ضيّق البحث لعرض المزيد.', ag_rate_btn: 'قيّم', ag_preview: 'معاينة', ag_pv_label: 'الشعار', ag_pv_note: 'يُنشأ الشعار تلقائيا من الاسم ومن هدف الوكيل.',
+    ag_sec_group_n: '{n}', ag_prev_does: 'ماذا يفعل', ag_prev_reads: 'ماذا يقرأ', ag_prev_mode: 'كم يفعل بنفسه'
+  });
+
+  // ---------- the logo is made from what the agent is for, so every agent has one from the moment it exists ----------
+  const GLYPH_WORDS = [['alert', /risk|threat|issue|blocker|danger|escalat|مخاطر|خطر/], ['coin', /pay|invoice|money|budget|cost|cash|دفع|فاتور|ميزاني|مال/], ['mic', /meeting|minutes|agenda|call|attendee|اجتماع|محضر/], ['file', /document|contract|upload|scope|مستند|عقد|ملف/], ['chart', /report|status|summary|brief|client|dashboard|تقرير|ملخص/], ['cal', /schedule|plan|task|deadline|milestone|late|progress|جدول|مهم|موعد|تقدم/], ['check', /review|check|quality|approve|مراجع|جود/]];
+  const GROUP_GLYPH = { planning: 'cal', risks: 'alert', money: 'coin', documents: 'file', meetings: 'mic', reporting: 'chart' };
+  const hashOf = (x) => { let h = 7; for (const c of String(x)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const BUILTIN_LOGO = { thinking: ['chat', 0], documents: ['file', 1], meetings: ['mic', 4], watcher: ['eye', 2] };
+  const builtinThumb = (key) => { const [g, tn] = BUILTIN_LOGO[key] || ['agent', 0]; return `<span class="ag-th t${tn}" aria-hidden="true">${icon(g)}</span>`; };
+  const thumb = (a, big) => {
+    const text = `${a.title || ''} ${a.description || ''}`.toLowerCase();
+    const hit = GLYPH_WORDS.find(([, re]) => re.test(text));
+    return `<span class="ag-th t${hashOf(a.key || a.id || a.title || '') % 6}${big ? ' lg' : ''}" aria-hidden="true">${icon(hit ? hit[0] : GROUP_GLYPH[a.group] || 'agent')}</span>`;
+  };
+
+  // ---------- schedule in plain words ----------
+  const DOW = (i, style) => { try { return new Intl.DateTimeFormat(PM.state.lang === 'ar' ? 'ar' : 'en', { weekday: style || 'short' }).format(new Date(2023, 0, 1 + i)); } catch (e) { return String(i); } };
+  const schedText = (sc, full) => {
+    if (!sc) return ''; const time = sc.time || '08:00', tz = full && sc.tz ? ` (${sc.tz})` : '';
+    if (sc.kind === 'weekdays') return t('ag_s_weekdays', { time }) + tz;
+    if (sc.kind === 'weekly') return t('ag_s_weekly', { days: [...(sc.days || [])].sort((a, b) => a - b).map((d) => DOW(d, full ? 'long' : 'short')).join(PM.state.lang === 'ar' ? '، ' : ', ') || '?', time }) + tz;
+    if (sc.kind === 'monthly') return (sc.day === 'last' ? t('ag_s_lastm', { time }) : t('ag_s_monthly', { day: sc.day, time })) + tz;
+    return t('ag_s_daily', { time }) + tz;
+  };
   const api = (m, p, b) => PM.api(m, p, b);
   const $c = () => document.getElementById('content');
   const fmt = (k, o) => t(k, o);
@@ -135,7 +180,7 @@
 
   // ---------- built in agents (view only) ----------
   function builtinCard(a) {
-    return `<a class="card ag-card" href="#/agents/${esc(a.key)}" data-agent="${esc(a.id)}"><span class="ag-ic">${icon('agent')}</span><div class="grow ag-main"><div class="ag-top"><b>${esc(t('ag_' + a.key + '_name'))}</b>${statusChip(a)}</div><div class="small muted">${esc(t('ag_' + a.key + '_short'))}</div><div class="ag-chips">${lockChips()}</div></div><span class="ag-go">${icon('chev_r', 'flip')}</span></a>`;
+    return `<a class="card ag-card" href="#/agents/${esc(a.key)}" data-agent="${esc(a.id)}">${builtinThumb(a.key)}<div class="grow ag-main"><div class="ag-top"><b>${esc(t('ag_' + a.key + '_name'))}</b>${statusChip(a)}</div><div class="small muted">${esc(t('ag_' + a.key + '_short'))}</div><div class="ag-chips">${lockChips()}</div></div><span class="ag-go">${icon('chev_r', 'flip')}</span></a>`;
   }
   async function builtinDetail(key) {
     const r = await api('GET', '/api/agents');
@@ -160,10 +205,13 @@
   function builder({ agent, template, ceiling, onDone }) {
     const edit = !!agent;
     const src = agent ? { title: agent.title, description: agent.description, group: agent.group, ...agent.spec } : template ? { title: t('ag_tpl_' + template.key + '_name'), description: t('ag_tpl_' + template.key + '_desc'), group: template.group, instructions: template.instructions, mode: template.mode, focus: template.focus } : { title: '', description: '', group: 'planning', instructions: '', mode: 'suggest', focus: ['schedule'] };
+    const sch0 = { kind: 'daily', time: '08:00', days: [1], day: 1, ...(src.schedule || {}) }, schedOn = (src.triggers || []).includes('schedule');
+    const tz = (src.schedule && src.schedule.tz) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } })();
     const title = edit ? t('ag_h_edit') : template ? t('ag_h_copy', { name: t('ag_tpl_' + template.key + '_name') }) : t('ag_h_new');
     const rank = (m) => MODES.indexOf(m);
     const m = PM.modal({ title, size: 'lg', footer: `<button class="btn" data-close type="button">${esc(t('ag_cancel'))}</button><button class="btn primary" id="agSave" type="button">${esc(t(edit ? 'ag_save' : 'ag_save_draft'))}</button>`, body: `
       <div class="ag-form">
+        <div class="ag-pv"><span id="agPv"></span><div class="small muted"><b>${esc(t('ag_pv_label'))}</b><br>${esc(t('ag_pv_note'))}</div></div>
         <label class="ag-l">${esc(t('ag_f_name'))}<input id="agName" maxlength="60" value="${esc(src.title)}"></label>
         <label class="ag-l">${esc(t('ag_f_desc'))}<input id="agDesc" maxlength="200" value="${esc(src.description || '')}"></label>
         <label class="ag-l">${esc(t('ag_f_group'))}<select id="agGroup">${GROUPS.map((g) => `<option value="${g}" ${src.group === g ? 'selected' : ''}>${esc(t('ag_g_' + g))}</option>`).join('')}</select></label>
@@ -171,15 +219,31 @@
         <fieldset class="ag-fs"><legend>${esc(t('ag_f_reads'))}</legend><div class="ag-checks">${FOCUS.map((f) => `<label class="ag-chk"><input type="checkbox" data-focus="${f}" ${(src.focus || []).includes(f) ? 'checked' : ''}> <span>${esc(t('ag_f_' + f))}</span></label>`).join('')}</div></fieldset>
         <fieldset class="ag-fs"><legend>${esc(t('ag_f_mode'))}</legend><div class="ag-modes" role="radiogroup">${MODES.map((md) => `<label class="ag-mode ${rank(md) > rank(ceiling) ? 'off' : ''}"><input type="radio" name="agMode" value="${md}" ${src.mode === md ? 'checked' : ''} ${rank(md) > rank(ceiling) ? 'disabled' : ''}><b>${esc(t('ag_mode_' + md))}</b><span class="small muted">${esc(t('ag_mode_' + md + '_d'))}</span></label>`).join('')}</div>
           ${rank('auto') > rank(ceiling) ? `<p class="small muted">${esc(t('ag_ceiling_note', { mode: t('ag_mode_' + ceiling) }))}</p>` : ''}</fieldset>
-        <fieldset class="ag-fs"><legend>${esc(t('ag_f_runs'))}</legend><div class="ag-checks"><label class="ag-chk"><input type="checkbox" checked disabled> <span>${esc(t('ag_f_manual'))}</span></label>${['daily', 'upload', 'meeting', 'sync'].map((x) => `<label class="ag-chk"><input type="checkbox" data-trig="${x}" ${((src.triggers || []).includes(x)) ? 'checked' : ''}> <span>${esc(t('ag_f_' + x))}</span></label>`).join('')}</div><p class="small muted">${esc(t('ag_f_auto_note'))}</p></fieldset>
+        <fieldset class="ag-fs"><legend>${esc(t('ag_f_runs'))}</legend><div class="ag-checks"><label class="ag-chk"><input type="checkbox" checked disabled> <span>${esc(t('ag_f_manual'))}</span></label>${['upload', 'meeting', 'sync'].map((x) => `<label class="ag-chk"><input type="checkbox" data-trig="${x}" ${((src.triggers || []).includes(x)) ? 'checked' : ''}> <span>${esc(t('ag_f_' + x))}</span></label>`).join('')}</div>
+          <div class="ag-sched"><label class="ag-chk"><input type="checkbox" data-trig="schedule" id="agSchedOn" ${schedOn ? 'checked' : ''}> <span>${esc(t('ag_f_onsched'))}</span></label>
+            <div class="ag-sched-box" id="agSchedBox" ${schedOn ? '' : 'hidden'}>
+              <div class="ag-sched-row"><label class="ag-l">${esc(t('ag_s_repeat'))}<select id="agKind">${['daily', 'weekdays', 'weekly', 'monthly'].map((k) => `<option value="${k}" ${sch0.kind === k ? 'selected' : ''}>${esc(t('ag_k_' + k))}</option>`).join('')}</select></label>
+                <label class="ag-l">${esc(t('ag_s_at'))}<input type="time" id="agTime" value="${esc(sch0.time)}" required></label>
+                <label class="ag-l" id="agDomW">${esc(t('ag_s_dom'))}<select id="agDom">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${String(sch0.day) === String(i + 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}<option value="last" ${sch0.day === 'last' ? 'selected' : ''}>${esc(t('ag_s_last_day'))}</option></select></label></div>
+              <div class="ag-days" id="agDays" role="group" aria-label="${esc(t('ag_s_days'))}">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<button type="button" class="ag-day ${(sch0.days || []).includes(i) ? 'on' : ''}" data-d="${i}" aria-pressed="${(sch0.days || []).includes(i)}" aria-label="${esc(DOW(i, 'long'))}">${esc(DOW(i))}</button>`).join('')}</div>
+              <p class="small muted" id="agSum" aria-live="polite"></p></div></div>
+          <p class="small muted">${esc(t('ag_f_auto_note'))}</p></fieldset>
       </div>` });
     const $ = (sel) => m.$(sel);
     const count = () => { $('#agCount').textContent = `${$('#agInstr').value.length} / 1500`; };
     count(); $('#agInstr').oninput = count;
+    const logo = () => { $('#agPv').innerHTML = thumb({ id: agent && agent.id, title: $('#agName').value, description: $('#agDesc').value, group: $('#agGroup').value }, true); };
+    logo(); ['#agName', '#agDesc', '#agGroup'].forEach((q) => { $(q).oninput = logo; $(q).onchange = logo; });
+    const readSched = () => { const kind = $('#agKind').value, o = { kind, time: $('#agTime').value, tz }; if (kind === 'weekly') o.days = [...m.$$('.ag-day.on')].map((b) => Number(b.dataset.d)); if (kind === 'monthly') { const v = $('#agDom').value; o.day = v === 'last' ? 'last' : Number(v); } return o; };
+    const paintSched = () => { const sc = readSched(); $('#agSchedBox').hidden = !$('#agSchedOn').checked; $('#agDays').hidden = sc.kind !== 'weekly'; $('#agDomW').hidden = sc.kind !== 'monthly'; $('#agSum').textContent = sc.kind === 'weekly' && !sc.days.length ? t('ag_s_pick_day') : t('ag_s_sum', { text: schedText(sc, true) }); };
+    ['#agSchedOn', '#agKind', '#agTime', '#agDom'].forEach((q) => { $(q).onchange = paintSched; $(q).oninput = paintSched; });
+    m.$$('.ag-day').forEach((b) => { b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); paintSched(); }; });
+    paintSched();
     $('#agSave').onclick = () => PM.busy($('#agSave'), async () => {
       const focus = [...m.$$('[data-focus]')].filter((c) => c.checked).map((c) => c.dataset.focus);
       const modeEl = m.el.querySelector('input[name=agMode]:checked');
       const body = { title: $('#agName').value, description: $('#agDesc').value, group: $('#agGroup').value, spec: { instructions: $('#agInstr').value, mode: modeEl ? modeEl.value : 'suggest', focus, triggers: ['manual', ...[...m.$$('[data-trig]')].filter((c) => c.checked).map((c) => c.dataset.trig)] } };
+      if ($('#agSchedOn').checked) body.spec.schedule = readSched();
       try {
         const r = edit ? await api('PUT', `/api/agents/${agent.id}`, body) : await api('POST', '/api/agents', body);
         m.close(); PM.toast(t('ag_saved'), 'ok'); onDone && onDone(r.agent);
@@ -196,7 +260,7 @@
     const link = n('proposed') + n('applied') + n('duplicate') ? `<a class="btn sm" href="#/p/${run.project_id}/inbox">${icon('inbox')}${esc(t('ag_ch_open'))}</a>` : '';
     return `<h4>${esc(t('ag_ch_title'))}</h4><ul class="ag-changes">${rows}</ul>${notes}${link}`;
   }
-  const trigLabel = (x) => (['daily', 'upload', 'meeting', 'sync'].includes(x) ? t('ag_trig_' + x) : '');
+  const trigLabel = (x, spec) => (x === 'schedule' || x === 'daily' ? (spec && spec.schedule ? schedText(spec.schedule) : t('ag_trig_schedule')) : ['upload', 'meeting', 'sync', 'manual'].includes(x) ? t('ag_trig_' + x) : '');
   const chCount = (run) => { const ch = run.changes || [], p = ch.filter((c) => c.outcome === 'proposed').length, a = ch.filter((c) => c.outcome === 'applied').length; return [p ? t('ag_ch_n_proposed', { n: p }) : '', a ? t('ag_ch_n_applied', { n: a }) : ''].filter(Boolean).join(', '); };
 
   // ---------- run ----------
@@ -216,23 +280,43 @@
     });
   }
 
+  // ---------- history: every run of one agent, newest first, with the changes it proposed or made ----------
+  async function historyDialog(a) {
+    const PAGE = 20; let runs = [], total = 0, filter = 'all';
+    const m = PM.modal({ title: t('ag_hist_title', { name: a.title }), size: 'lg', body: '<div id="hiBody">' + PM.loader.html({ size: 'md' }) + '</div>', footer: `<button class="btn" data-close type="button">${esc(t('ag_close'))}</button>` });
+    const keep = (r) => filter === 'all' || (filter === 'failed' ? r.status === 'failed' : filter === 'manual' ? r.trigger === 'manual' : r.trigger !== 'manual');
+    const row = (r, i) => `<article class="ag-hrow" data-i="${i}"><button class="ag-hhead" type="button" aria-expanded="false"><span class="ag-chip ${r.status === 'failed' ? 'bad' : 'ok'}">${esc(t(r.status === 'failed' ? 'ag_hist_failed' : 'ag_hist_done'))}</span><b>${esc(r.project || '')}</b><span class="ag-chip">${esc(trigLabel(r.trigger, a.spec) || t('ag_trig_manual'))}</span><span class="grow"></span><span class="small muted">${esc(when(r.at))}</span>${chCount(r) ? `<span class="small muted ag-hch">${esc(chCount(r))}</span>` : ''}<span class="ag-hres small">${esc(r.result)}</span></button><div class="ag-hbody" hidden><p>${esc(r.result)}</p>${changesHtml(r)}</div></article>`;
+    const draw = () => {
+      const list = runs.map((r, i) => [r, i]).filter(([r]) => keep(r));
+      m.$('#hiBody').innerHTML = `<div class="row ag-hbar"><select id="hiF" aria-label="${esc(t('ag_history'))}">${['all', 'auto', 'manual', 'failed'].map((x) => `<option value="${x}" ${filter === x ? 'selected' : ''}>${esc(t(x === 'all' ? 'ag_hist_all' : 'ag_hist_' + x))}</option>`).join('')}</select><span class="grow"></span><span class="small muted">${esc(t('ag_hist_showing', { n: runs.length, total }))}</span></div>` +
+        (!runs.length ? `<div class="empty">${esc(t('ag_activity_none'))}</div>` : !list.length ? `<div class="empty">${esc(t('ag_hist_none_f'))}</div>` : `<div class="ag-hist">${list.map(([r, i]) => row(r, i)).join('')}</div>`) +
+        (runs.length < total ? `<div class="row ag-more"><button class="btn" id="hiMore" type="button">${esc(t('ag_show_more'))}</button></div>` : '');
+      m.$('#hiF').onchange = (e) => { filter = e.target.value; draw(); };
+      const more = m.$('#hiMore'); if (more) more.onclick = () => PM.busy(more, load);
+      m.$$('.ag-hhead').forEach((b) => { b.onclick = () => { const body = b.nextElementSibling, open = body.hidden; body.hidden = !open; b.setAttribute('aria-expanded', open); b.classList.toggle('open', open); const go = body.querySelector('a[href]'); if (go) go.onclick = () => m.close(); }; });
+    };
+    async function load() { try { const r = await api('GET', `/api/agents/${a.id}/runs?limit=${PAGE}&offset=${runs.length}`); runs = runs.concat(r.runs); total = r.total; } catch (e) { PM.toast(e.message, 'err'); } draw(); }
+    await load();
+  }
+
   // ---------- details: instructions, activity and rating ----------
-  async function detailDialog(id, onChange) {
+  async function detailDialog(id, onChange, opts) {
     let data;
     try { data = await api('GET', `/api/agents/${id}`); } catch (e) { PM.toast(e.message, 'err'); return; }
-    let a = data.agent, reviews = data.reviews, runs = [], pick = 0;
+    let a = data.agent, reviews = data.reviews, runs = [], runTotal = 0, pick = 0, jumped = false;
     const m = PM.modal({ title: a.title, size: 'lg', body: '<div id="adBody"></div>', footer: `<button class="btn" data-close type="button">${esc(t('ag_close'))}</button>` });
-    const load = async () => { try { data = await api('GET', `/api/agents/${id}`); a = data.agent; reviews = data.reviews; if (a.installed) runs = (await api('GET', `/api/agents/${id}/runs`)).runs; } catch (e) { PM.toast(e.message, 'err'); } draw(); onChange && onChange(); };
+    const load = async () => { try { data = await api('GET', `/api/agents/${id}`); a = data.agent; reviews = data.reviews; if (a.installed) { const rr = await api('GET', `/api/agents/${id}/runs?limit=5`); runs = rr.runs; runTotal = rr.total; } } catch (e) { PM.toast(e.message, 'err'); } draw(); onChange && onChange(); };
     function draw() {
       const mine = reviews.find((r) => r.mine), canRate = !a.mine && a.installed, cur = pick || (a.my_rating || 0);
       m.$('#adBody').innerHTML = `<div class="wd">
+        <div class="ag-dhead">${thumb(a, true)}<div class="grow"><b class="ag-dname">${esc(a.title)}</b><div class="small muted">${esc(a.spec.schedule && (a.spec.triggers || []).includes('schedule') ? schedText(a.spec.schedule, true) : t('ag_trig_manual'))}</div></div></div>
         <div class="row wd-meta"><span class="chip">${esc(t('ag_g_' + a.group))}</span><span class="small muted">${esc(t('ag_by', { name: a.author }))}</span><span class="small muted">${esc(t('ag_version', { n: a.version }))}</span><span class="small muted">${esc(t('ag_uses', { n: a.installs }))}</span><span class="chip">${esc(t('ag_mode_' + a.spec.mode))}</span></div>
         <p class="wd-desc">${esc(a.description || '')}</p>
         <h4>${esc(t('ag_instr'))}</h4><p class="ag-instr">${esc(a.spec.instructions)}</p>
         <div class="small muted">${esc(t('ag_reads_label'))}: ${a.spec.focus.map((f) => esc(t('ag_f_' + f))).join(', ')}</div>
         <div class="row wd-rate">${stars(a.rating, a.rating_count)}</div>
-        ${a.installed ? `<h4>${esc(t('ag_activity'))}</h4>${runs.length ? runs.slice(0, 5).map((r) => `<div class="ag-run"><div class="small muted">${esc(r.project)} · ${esc(when(r.at))}${trigLabel(r.trigger) ? ` · ${esc(trigLabel(r.trigger))}` : ''}${chCount(r) ? ` · ${esc(chCount(r))}` : ''}</div><div class="small">${esc(r.result)}</div></div>`).join('') : `<div class="small muted">${esc(t('ag_activity_none'))}</div>`}` : ''}
-        <h4>${esc(t('ag_rate_yours'))}</h4>
+        ${a.installed ? `<h4>${esc(t('ag_activity'))}</h4>${runs.length ? runs.slice(0, 5).map((r) => `<div class="ag-run"><div class="small muted">${esc(r.project)} · ${esc(when(r.at))}${trigLabel(r.trigger, a.spec) ? ` · ${esc(trigLabel(r.trigger, a.spec))}` : ''}${chCount(r) ? ` · ${esc(chCount(r))}` : ''}</div><div class="small">${esc(r.result)}</div></div>`).join('') + (runTotal > 5 ? `<button class="btn sm" data-hist type="button">${icon('clock')}${esc(t('ag_hist_view'))} (${runTotal})</button>` : '') : `<div class="small muted">${esc(t('ag_activity_none'))}</div>`}` : ''}
+        <h4 id="adRate">${esc(t('ag_rate_yours'))}</h4>
         ${a.mine ? `<div class="small muted">${esc(t('ag_rate_own'))}</div>` : !canRate ? `<div class="small muted">${esc(t('ag_rate_need'))}</div>` : `<div class="wr-input"><div class="wr-pick" role="radiogroup" aria-label="${esc(t('ag_rate_yours'))}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="${i === cur}" class="wr-star ${i <= cur ? 'on' : ''}" data-star="${i}" aria-label="${esc(t('ag_stars', { n: i }))}" data-tip="${esc(t('ag_stars', { n: i }))}">${icon('star', i <= cur ? 'fill' : '')}</button>`).join('')}</div>
           <textarea id="adComment" maxlength="280" rows="2" placeholder="${esc(t('ag_rate_ph'))}">${esc(mine ? mine.comment : a.my_comment || '')}</textarea>
           <div class="row"><button class="btn sm primary" data-rate type="button" ${cur ? '' : 'disabled'}>${esc(t('ag_rate_save'))}</button>${a.my_rating ? `<button class="btn sm ghost" data-unrate type="button">${esc(t('ag_rate_remove'))}</button>` : ''}</div></div>`}
@@ -240,8 +324,10 @@
         ${reviews.length ? reviews.slice(0, 5).map((r) => `<div class="wr-review"><div class="row"><b>${esc(r.name)}${r.mine ? ` (${esc(t('ag_you'))})` : ''}</b><span class="wr-stars">${[1, 2, 3, 4, 5].map((i) => icon('star', i <= r.stars ? 'fill' : '')).join('')}</span></div>${r.comment ? `<div class="small">${esc(r.comment)}</div>` : ''}</div>`).join('') : `<div class="small muted">${esc(t('ag_reviews_none'))}</div>`}</div>`;
     }
     await load();
+    if (opts && opts.rate && !jumped) { jumped = true; const h = m.$('#adRate'); if (h) { h.scrollIntoView({ block: 'center' }); const first = m.$('.wr-star'); if (first) first.focus({ preventScroll: true }); } }
     m.el.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.hist !== undefined) { m.close(); historyDialog(a); return; }
       if (b.dataset.star) { pick = Number(b.dataset.star); const c = m.$('#adComment').value; draw(); m.$('#adComment').value = c; return; }
       if (b.dataset.rate !== undefined) { await PM.busy(b, async () => { try { await api('PUT', `/api/agents/${id}/rating`, { stars: pick || a.my_rating, comment: m.$('#adComment').value }); pick = 0; await load(); PM.toast(t('ag_rate_thanks'), 'ok'); } catch (e) { PM.toast(e.message, 'err'); } }); return; }
       if (b.dataset.unrate !== undefined) await PM.busy(b, async () => { await api('DELETE', `/api/agents/${id}/rating`); pick = 0; await load(); });
@@ -253,9 +339,9 @@
     const chips = [a.mine ? `<span class="ag-chip blue">${esc(t('ag_yours'))}</span>` : `<span class="ag-chip">${esc(t('ag_by', { name: a.author }))}</span>`,
       a.mine ? `<span class="ag-chip ${a.status === 'published' ? 'ok' : ''}">${esc(t(a.status === 'published' ? 'ag_published' : a.status === 'unpublished' ? 'ag_unpub' : 'ag_draft'))}</span>` : '',
       a.mine && a.unpublished_changes ? `<span class="ag-chip warn">${esc(t('ag_changes'))}</span>` : '',
-      a.paused ? `<span class="ag-chip warn">${icon('pause')}${esc(t('ag_paused'))}</span>` : '', `<span class="ag-chip">${esc(t('ag_mode_' + a.spec.mode))}</span>`, ...(a.spec.triggers || []).filter((x) => x !== 'manual').map((x) => `<span class="ag-chip">${icon('refresh')}${esc(trigLabel(x))}</span>`)].join('');
-    return `<article class="wm-card ag-mine ${a.paused ? 'is-paused' : ''}" data-id="${a.id}"><header><h3><button class="wm-title" data-act="details" type="button">${esc(a.title)}</button></h3></header><div class="ag-chips">${chips}</div><p class="wm-desc">${esc(a.description || a.spec.instructions.slice(0, 120))}</p>
-      <footer class="row"><button class="btn sm primary" data-act="run" type="button" ${a.paused ? 'disabled' : ''}>${icon('spark')}${esc(t('ag_run'))}</button>${a.mine ? `<button class="btn sm" data-act="edit" type="button">${icon('edit')}${esc(t('edit'))}</button>` : ''}<button class="btn sm ghost" data-act="pause" type="button">${esc(t(a.paused ? 'ag_resume' : 'ag_pause'))}</button><span class="grow"></span>
+      a.paused ? `<span class="ag-chip warn">${icon('pause')}${esc(t('ag_paused'))}</span>` : '', `<span class="ag-chip">${esc(t('ag_mode_' + a.spec.mode))}</span>`, ...(a.spec.triggers || []).filter((x) => x !== 'manual').map((x) => `<span class="ag-chip">${icon(x === 'schedule' ? 'clock' : 'refresh')}${esc(trigLabel(x, a.spec))}</span>`)].join('');
+    return `<article class="wm-card ag-mine ${a.paused ? 'is-paused' : ''}" data-id="${a.id}"><header><div class="ag-hd">${thumb(a)}<h3><button class="wm-title" data-act="details" type="button">${esc(a.title)}</button></h3></div></header><div class="ag-chips">${chips}</div><p class="wm-desc">${esc(a.description || a.spec.instructions.slice(0, 120))}</p>${a.mine && a.status !== 'published' ? '' : `<div class="wm-meta row small">${stars(a.rating, a.rating_count)}<span class="muted">· ${esc(t('ag_uses', { n: a.installs }))}</span></div>`}
+      <footer class="row"><button class="btn sm primary" data-act="run" type="button" ${a.paused ? 'disabled' : ''}>${icon('spark')}${esc(t('ag_run'))}</button>${a.mine ? `<button class="btn sm" data-act="edit" type="button">${icon('edit')}${esc(t('edit'))}</button>` : ''}<button class="btn sm ghost" data-act="pause" type="button">${esc(t(a.paused ? 'ag_resume' : 'ag_pause'))}</button><button class="btn sm ghost icon" data-act="history" type="button" aria-label="${esc(t('ag_history'))}" data-tip="${esc(t('ag_history'))}">${icon('clock')}</button>${a.mine ? '' : `<button class="btn sm ghost" data-act="rate" type="button">${icon('star')}${esc(t('ag_rate_btn'))}</button>`}<span class="grow"></span>
       ${a.mine ? `<button class="btn sm" data-act="${a.status === 'published' && !a.unpublished_changes ? 'unpublish' : 'publish'}" type="button">${esc(t(a.status === 'published' && !a.unpublished_changes ? 'ag_unpublish' : 'ag_publish'))}</button><button class="btn sm ghost icon" data-act="delete" type="button" aria-label="${esc(t('ag_delete'))}" data-tip="${esc(t('ag_delete'))}">${icon('trash')}</button>` : `<button class="btn sm ghost" data-act="remove" type="button">${icon('trash')}${esc(t('ag_remove_mine'))}</button>`}</footer></article>`;
   }
 
@@ -275,7 +361,9 @@
           const act = b.dataset.act;
           try {
             if (act === 'details') return detailDialog(id, reload);
-            if (act === 'run') return runDialog(a, null);
+            if (act === 'rate') return detailDialog(id, reload, { rate: true });
+            if (act === 'history') return historyDialog(a);
+            if (act === 'run') return runDialog(a, reload);
             if (act === 'edit') return builder({ agent: a, ceiling, onDone: reload });
             if (act === 'pause') { await PM.busy(b, () => api('POST', `/api/agents/${id}/pause`, { paused: !a.paused })); return reload(); }
             if (act === 'publish') { await PM.busy(b, () => api('POST', `/api/agents/${id}/publish`, {})); PM.toast(t('ag_published_ok'), 'ok'); return reload(); }
@@ -287,6 +375,13 @@
       });
     };
     draw(r);
+  }
+
+  // ---------- read only preview of a starter agent ----------
+  function previewDialog(tp, onUse) {
+    const name = t('ag_tpl_' + tp.key + '_name'), desc = t('ag_tpl_' + tp.key + '_desc');
+    const m = PM.modal({ title: name, size: 'md', footer: `<button class="btn" data-close type="button">${esc(t('ag_close'))}</button><button class="btn primary" id="pvUse" type="button">${icon('plus')}${esc(t('ag_use_copy'))}</button>`, body: `<div class="ag-dhead">${thumb({ key: tp.key, title: name, description: desc, group: tp.group }, true)}<div class="grow"><b class="ag-dname">${esc(name)}</b><div class="row ag-chips"><span class="ag-chip">${esc(t('ag_g_' + tp.group))}</span><span class="ag-chip">${esc(t('ag_mode_' + tp.mode))}</span></div></div></div><p class="wd-desc">${esc(desc)}</p><h4>${esc(t('ag_prev_does'))}</h4><p class="ag-instr">${esc(tp.instructions)}</p><h4>${esc(t('ag_prev_reads'))}</h4><div class="ag-chips">${(tp.focus || []).map((f) => `<span class="ag-chip">${esc(t('ag_f_' + f))}</span>`).join('')}</div><h4>${esc(t('ag_prev_mode'))}</h4><p class="small">${esc(t('ag_mode_' + tp.mode + '_d'))}</p>` });
+    m.$('#pvUse').onclick = () => { m.close(); onUse(); };
   }
 
   // ---------- the marketplace ----------
@@ -303,15 +398,15 @@
       <label>${esc(t('ag_min'))}<select id="agMin">${[0, 3, 4, 5].map((n) => `<option value="${n}" ${st.min === n ? 'selected' : ''}>${esc(n ? t('ag_min_n', { n }) : t('ag_min_any'))}</option>`).join('')}</select></label></div>
       <div class="wm-groups" role="group" aria-label="${esc(t('ag_f_group'))}"><button type="button" class="wm-gchip ${st.group ? '' : 'on'}" data-g="" aria-pressed="${!st.group}">${esc(t('ag_all_groups'))}</button>${GROUPS.map((g) => `<button type="button" class="wm-gchip ${st.group === g ? 'on' : ''}" data-g="${g}" aria-pressed="${st.group === g}">${esc(t('ag_g_' + g))}</button>`).join('')}</div>`;
     const tplMatch = (tp) => (!st.group || tp.group === st.group) && !st.min && st.source !== 'community' && st.source !== 'added' && st.source !== 'mine' && (!st.q.trim() || (t('ag_tpl_' + tp.key + '_name') + ' ' + t('ag_tpl_' + tp.key + '_desc')).toLowerCase().includes(st.q.trim().toLowerCase()));
-    const tplCard = (tp) => `<article class="wm-card" data-tpl="${tp.key}"><header><h3>${esc(t('ag_tpl_' + tp.key + '_name'))}</h3><span class="chip">${esc(t('ag_built_in'))}</span></header><div class="ag-chips"><span class="ag-chip">${esc(t('ag_g_' + tp.group))}</span><span class="ag-chip">${esc(t('ag_mode_' + tp.mode))}</span></div><p class="wm-desc">${esc(t('ag_tpl_' + tp.key + '_desc'))}</p><footer class="row"><span class="grow"></span><button class="btn sm primary" data-act="copy" type="button">${icon('plus')}${esc(t('ag_use_copy'))}</button></footer></article>`;
-    const cCard = (a) => `<article class="wm-card ${a.installed ? 'is-added' : ''}" data-id="${a.id}"><header><h3><button class="wm-title" data-act="details" type="button">${esc(a.title)}</button></h3>${a.mine ? `<span class="chip blue">${esc(t('ag_yours'))}</span>` : ''}</header><div class="small muted wm-author">${esc(t('ag_by', { name: a.author }))}${a.version > 1 ? ` · ${esc(t('ag_version', { n: a.version }))}` : ''}</div><div class="ag-chips"><span class="ag-chip">${esc(t('ag_g_' + a.group))}</span><span class="ag-chip">${esc(t('ag_mode_' + a.spec.mode))}</span></div><p class="wm-desc">${esc(a.description || a.spec.instructions.slice(0, 120))}</p><div class="wm-meta row small">${stars(a.rating, a.rating_count)}<span class="muted">· ${esc(t('ag_uses', { n: a.installs }))}</span></div>
-      <footer class="row"><button class="btn sm ghost" data-act="details" type="button">${esc(t('ag_details'))}</button><span class="grow"></span>${a.mine ? `<span class="chip green">${icon('check')}${esc(t('ag_added'))}</span>` : a.installed ? `<button class="btn sm" data-act="uninstall" type="button">${icon('trash')}${esc(t('ag_remove_mine'))}</button>` : `<button class="btn sm primary" data-act="install" type="button">${icon('plus')}${esc(t('ag_add'))}</button>`}</footer></article>`;
+    const tplCard = (tp) => `<article class="wm-card" data-tpl="${tp.key}"><header><div class="ag-hd">${thumb({ key: tp.key, title: t('ag_tpl_' + tp.key + '_name'), description: t('ag_tpl_' + tp.key + '_desc'), group: tp.group })}<h3>${esc(t('ag_tpl_' + tp.key + '_name'))}</h3></div><span class="chip">${esc(t('ag_built_in'))}</span></header><p class="wm-desc">${esc(t('ag_tpl_' + tp.key + '_desc'))}</p><div class="wm-meta row small"><span class="ag-chip">${esc(t('ag_mode_' + tp.mode))}</span></div><footer class="row"><button class="btn sm" data-act="preview" type="button">${icon('eye')}${esc(t('ag_preview'))}</button><span class="grow"></span><button class="btn sm primary" data-act="copy" type="button">${icon('plus')}${esc(t('ag_use_copy'))}</button></footer></article>`;
+    const cCard = (a) => `<article class="wm-card ${a.installed ? 'is-added' : ''}" data-id="${a.id}"><header><div class="ag-hd">${thumb(a)}<h3><button class="wm-title" data-act="details" type="button">${esc(a.title)}</button></h3></div>${a.mine ? `<span class="chip blue">${esc(t('ag_yours'))}</span>` : ''}</header><div class="small muted wm-author">${esc(t('ag_by', { name: a.author }))}${a.version > 1 ? ` · ${esc(t('ag_version', { n: a.version }))}` : ''}</div><p class="wm-desc">${esc(a.description || a.spec.instructions.slice(0, 120))}</p><div class="wm-meta row small">${stars(a.rating, a.rating_count)}<span class="muted">· ${esc(t('ag_uses', { n: a.installs }))}</span><span class="ag-chip">${esc(t('ag_mode_' + a.spec.mode))}</span>${a.installed ? `<span class="chip green">${icon('check')}${esc(t('ag_added'))}</span>` : ''}</div>
+      <footer class="row"><button class="btn sm" data-act="details" type="button">${icon('eye')}${esc(t('ag_details'))}</button>${a.installed && !a.mine ? `<button class="btn sm ghost" data-act="rate" type="button">${icon('star')}${esc(t('ag_rate_btn'))}</button>` : ''}<span class="grow"></span>${a.mine ? '' : a.installed ? `<button class="btn sm" data-act="uninstall" type="button">${icon('trash')}${esc(t('ag_remove_mine'))}</button>` : `<button class="btn sm primary" data-act="install" type="button">${icon('plus')}${esc(t('ag_add'))}</button>`}</footer></article>`;
     const body = () => {
       const tpls = ov.templates.filter(tplMatch);
       if (st.loading && !tpls.length) return `<div class="empty">${PM.loader.html({ size: 'md' })}</div>`;
       if (!tpls.length && !st.items.length) return `<div class="empty">${esc(t('ag_none'))}</div>`;
-      return (tpls.length ? `<section class="wm-section"><h2 class="wm-h">${esc(t('ag_starters'))} <span class="small muted">${tpls.length}</span></h2><div class="wm-grid">${tpls.map(tplCard).join('')}</div></section>` : '') +
-        (st.items.length ? `<section class="wm-section"><h2 class="wm-h">${esc(t('ag_community'))} <span class="small muted">${st.items.length}</span></h2><div class="wm-grid">${st.items.map(cCard).join('')}</div></section>` : '');
+      const all = tpls.map((x) => ({ g: x.group, html: tplCard(x) })).concat(st.items.map((x) => ({ g: x.group, html: cCard(x) })));
+      return GROUPS.map((g) => ({ g, list: all.filter((x) => x.g === g) })).filter((x) => x.list.length).map((x) => `<section class="wm-section"><h2 class="wm-h">${esc(t('ag_g_' + x.g))} <span class="small muted">${x.list.length}</span></h2><div class="wm-grid">${x.list.map((y) => y.html).join('')}</div></section>`).join('') + (st.truncated ? `<p class="small muted">${esc(t('ag_truncated'))}</p>` : '');
     };
     let seq = 0;
     const draw = () => { document.getElementById('agBody').innerHTML = body(); };
@@ -331,7 +426,9 @@
       const card = b.closest('.wm-card'), id = Number(card.dataset.id), act = b.dataset.act;
       try {
         if (act === 'copy') { const tp = ov.templates.find((x) => x.key === card.dataset.tpl); return builder({ template: tp, ceiling, onDone: () => { location.hash = '#/agents'; } }); }
+        if (act === 'preview') { const tp = ov.templates.find((x) => x.key === card.dataset.tpl); return previewDialog(tp, () => builder({ template: tp, ceiling, onDone: () => { location.hash = '#/agents'; } })); }
         if (act === 'details') return detailDialog(id, load);
+        if (act === 'rate') return detailDialog(id, load, { rate: true });
         if (act === 'install') { await PM.busy(b, () => api('POST', `/api/agents/${id}/install`, {})); PM.toast(t('ag_added_ok'), 'ok'); mineIds.add(id); return load(); }
         if (act === 'uninstall') { await PM.busy(b, () => api('DELETE', `/api/agents/${id}/install`)); PM.toast(t('ag_removed_ok'), 'ok'); return load(); }
       } catch (e) { PM.toast(e.message, 'err'); }

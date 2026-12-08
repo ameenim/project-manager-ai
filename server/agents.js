@@ -31,8 +31,8 @@ function listFor(st) {
 const GROUPS = ['planning', 'risks', 'money', 'documents', 'meetings', 'reporting'];
 const MODES = ['notify', 'suggest', 'approve', 'auto'];          // how much an agent may do on its own, least to most
 const FOCUS = ['schedule', 'risks', 'payments', 'deliverables', 'review'];   // which facts of a project an agent reads
-const TRIGGERS = ['manual', 'daily', 'upload', 'meeting', 'sync'];   // when a run starts
-const DAILY_HOUR_UTC = 5;                                          // the daily run starts after this hour (UTC), early morning in the Gulf
+const TRIGGERS = ['manual', 'schedule', 'upload', 'meeting', 'sync'];   // when a run starts
+const SCHEDULES = ['daily', 'weekdays', 'weekly', 'monthly'];            // how a schedule repeats: every day, Monday to Friday, chosen days of the week, a date each month
 const CHANGE_TYPES = ['update_progress', 'change_schedule', 'add_risks', 'payments']; // what an agent may propose today. Documents and messages come later
 const MAX_CHANGES = 5;
 const ACTIONS = ['change_schedule', 'update_progress', 'add_risks', 'payments', 'create_documents', 'send_updates'];
@@ -59,8 +59,53 @@ function normalize(raw) {
   if (!MODES.includes(mode)) throw new SpecError('Choose how much the agent does on its own');
   const focus = [...new Set((Array.isArray(s.focus) ? s.focus : []).filter((f) => FOCUS.includes(f)))];
   if (!focus.length) throw new SpecError('Choose at least one thing for the agent to read');
-  const triggers = [...new Set(['manual', ...(Array.isArray(s.triggers) ? s.triggers : []).filter((x) => TRIGGERS.includes(x))])];   // a person can always press Run
-  return { instructions, mode, focus, triggers };
+  const asked = (Array.isArray(s.triggers) ? s.triggers : []).map((x) => (x === 'daily' ? 'schedule' : x));   // "daily" was the first schedule
+  const triggers = [...new Set(['manual', ...asked.filter((x) => TRIGGERS.includes(x))])];   // a person can always press Run
+  const out = { instructions, mode, focus, triggers };
+  if (triggers.includes('schedule')) out.schedule = normalizeSchedule(s.schedule);
+  return out;
+}
+
+// ---------- the schedule: when an agent runs by itself ----------
+const validZone = (z) => { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } };
+function normalizeSchedule(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const kind = r.kind == null ? 'daily' : r.kind;
+  if (!SCHEDULES.includes(kind)) throw new SpecError('Choose how often the agent runs');
+  const time = r.time == null ? '08:00' : String(r.time);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new SpecError('Choose a time of day for the run');
+  const tz = r.tz && validZone(String(r.tz)) ? String(r.tz) : 'UTC';
+  const out = { kind, time, tz };
+  if (kind === 'weekly') {
+    const days = [...new Set((Array.isArray(r.days) ? r.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+    if (!days.length) throw new SpecError('Choose at least one day of the week');
+    out.days = days;
+  }
+  if (kind === 'monthly') {
+    if (r.day === 'last') out.day = 'last';
+    else { const d = Number(r.day == null ? 1 : r.day); if (!Number.isInteger(d) || d < 1 || d > 31) throw new SpecError('Choose a day of the month from 1 to 31'); out.day = d; }
+  }
+  return out;
+}
+// a spec saved when "daily" was the only automatic choice still runs, every day
+const upgrade = (spec) => {
+  if (spec && Array.isArray(spec.triggers) && spec.triggers.includes('daily')) { spec.triggers = [...new Set(spec.triggers.map((x) => (x === 'daily' ? 'schedule' : x)))]; if (!spec.schedule) spec.schedule = { kind: 'daily', time: '08:00', tz: 'UTC' }; }
+  return spec;
+};
+// the local weekday, date and minute of day in a time zone
+function localParts(ms, tz) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), y: Number(p.year), mo: Number(p.month), d: Number(p.day), min: Number(p.hour) * 60 + Number(p.minute) };
+}
+// true when this schedule is due: today is one of its days and its time has come
+function scheduleDue(sch, ms) {
+  const lp = localParts(ms, sch.tz || 'UTC'), [h, m] = sch.time.split(':').map(Number);
+  if (lp.min < h * 60 + m) return false;
+  if (sch.kind === 'weekdays') return lp.wd >= 1 && lp.wd <= 5;
+  if (sch.kind === 'weekly') return (sch.days || []).includes(lp.wd);
+  if (sch.kind === 'monthly') { const last = new Date(Date.UTC(lp.y, lp.mo, 0)).getUTCDate(); return lp.d === (sch.day === 'last' ? last : Math.min(sch.day, last)); }
+  return true;
 }
 
 // ---------- setup: rules and the permission matrix ----------
@@ -101,7 +146,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   const num = (v) => (v == null ? 0 : Number(v));
   const idOf = (s) => Number(s);
   const guard = (fn) => { try { return fn(); } catch (e) { if (e instanceof SpecError) throw err(400, e.message); throw e; } };
-  const clean = (o) => JSON.parse(JSON.stringify(o));
+  const clean = (o) => upgrade(JSON.parse(JSON.stringify(o)));
   let have = false;
   // the tables arrive with the schema. Until they are there, the custom agents are simply off.
   async function tables() {
@@ -479,13 +524,15 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     if (meter()) { const stop = await meter().before(); if (stop) throw err(402, stop); }
     return { run: await execute({ r, P, spec, s, trigger, canEdit }) };
   });
-  on('GET', '/api/agents/(\\d+)/runs', async (m) => {
+  on('GET', '/api/agents/(\\d+)/runs', async (m, query) => {
     await need();
     const r = await one(idOf(m[1]));
     if (!visible(r)) throw err(404, 'Agent not found');
     const withCols = await runCols();
-    const rows = (await q(`SELECT id, project_id, project_name, status, result, created_at${withCols ? ', trigger, changes' : ''} FROM agent_runs WHERE agent_id = $1 AND user_id = $2 ORDER BY created_at DESC, id DESC LIMIT 20`, [r.id, uid()])).rows;
-    return { runs: rows.map((x) => ({ id: x.id, project_id: x.project_id, project: x.project_name, status: x.status, result: x.result, at: x.created_at, trigger: x.trigger || 'manual', changes: x.changes || [] })) };
+    const limit = Math.min(Math.max(Number(query && query.limit) || 20, 1), 50), offset = Math.max(Number(query && query.offset) || 0, 0);
+    const total = num((await q('SELECT count(*) AS c FROM agent_runs WHERE agent_id = $1 AND user_id = $2', [r.id, uid()])).rows[0].c);
+    const rows = (await q(`SELECT id, project_id, project_name, status, result, created_at${withCols ? ', trigger, changes' : ''} FROM agent_runs WHERE agent_id = $1 AND user_id = $2 ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`, [r.id, uid()])).rows;
+    return { total, runs: rows.map((x) => ({ id: x.id, project_id: x.project_id, project: x.project_name, status: x.status, result: x.result, at: x.created_at, trigger: x.trigger || 'manual', changes: x.changes || [] })) };
   });
 
   // ---------- automatic runs ----------
@@ -496,15 +543,15 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const notes = [...uploads.values()]; uploads.clear();
     if (!(await tables()) || !(await runCols())) return [];
     const rows = (await q(`SELECT i.user_id, a.id AS agent_id, (CASE WHEN a.owner_id = i.user_id THEN a.spec ELSE COALESCE(a.published_spec, a.spec) END) AS spec
-      FROM agent_installs i JOIN agents a ON a.id = i.agent_id WHERE i.paused = false LIMIT 2000`)).rows.filter((x) => x.spec && Array.isArray(x.spec.triggers) && x.spec.triggers.some((t) => t !== 'manual'));
+      FROM agent_installs i JOIN agents a ON a.id = i.agent_id WHERE i.paused = false LIMIT 2000`)).rows.filter((x) => x.spec && Array.isArray(x.spec.triggers) && x.spec.triggers.some((t) => t !== 'manual'));   // a legacy daily spec counts too
     const jobs = [];
     for (const n of notes) for (const x of rows) if (x.user_id === n.user_id && x.spec.triggers.includes(n.kind)) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: n.kind, project_id: n.project_id });
-    if (new Date(now).getUTCHours() >= DAILY_HOUR_UTC) {
-      for (const x of rows) {
-        if (!x.spec.triggers.includes('daily')) continue;
-        const done = num((await q("SELECT count(*) AS c FROM agent_runs WHERE agent_id = $1 AND user_id = $2 AND trigger = 'daily' AND created_at >= date_trunc('day', now())", [x.agent_id, x.user_id])).rows[0].c);
-        if (!done) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: 'daily', project_id: null });
-      }
+    for (const x of rows) {
+      upgrade(x.spec);
+      if (!x.spec.triggers.includes('schedule') || !x.spec.schedule || !scheduleDue(x.spec.schedule, now)) continue;
+      // one run per scheduled day. A run in the last 20 hours means today's is already done, also after a restart.
+      const done = num((await q("SELECT count(*) AS c FROM agent_runs WHERE agent_id = $1 AND user_id = $2 AND trigger IN ('schedule', 'daily') AND created_at > now() - interval '20 hours'", [x.agent_id, x.user_id])).rows[0].c);
+      if (!done) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: 'schedule', project_id: null });
     }
     return jobs;
   }
