@@ -129,3 +129,22 @@ html[dir="rtl"] .ls-levels li:not(:last-child)::after { transform: rotate(-135de
 @media (max-width: 899px) {
   .ai-duo { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Before and after table */
+.ls-cmp { width: min(960px, 100%); }
+.ls-cmp tbody th { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: transparent; width: 24%; white-space: nowrap; }
+html[dir="rtl"] .ls-cmp tbody th { letter-spacing: 0; font-size: 14px; text-transform: none; }
+.ls-cmp td.was { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: var(--fw); }
+.ls-cmp td.now { display: table-cell; }
+.ls-cmp td.now .ico { margin-inline-end: 8px; vertical-align: -3px; color: var(--success, var(--primary)); }
+.ls-cmp tbody tr { transition: background .2s; }
+.ls-cmp tbody tr:hover { background: var(--surface-2); }
+#shift .ls-row { margin-top: 28px; justify-content: center; }
+#shift .ls-note { color: var(--muted); font-size: 14px; }
+@media (max-width: 700px) {
+  .ls-cmp thead { display: none; }
+  .ls-cmp, .ls-cmp tbody, .ls-cmp tr, .ls-cmp td, .ls-cmp tbody th { display: block; width: 100%; }
+  .ls-cmp tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .ls-cmp tr:last-child { border-bottom: 0; }
+  .ls-cmp td, .ls-cmp tbody th { border: 0; padding: 3px 16px; width: 100%; white-space: normal; }
+}
