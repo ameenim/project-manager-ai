@@ -146,14 +146,23 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   async function orgs(userId) {
     try {
       if (!store.scope || !(await store.scope.orgOn())) return [];
-      const rows = (await q(`SELECT w.id, w.name, w.settings->'agent_rules' AS ar, bool_or(m.role IN ('admin', 'pmo_director')) AS can
+      const rows = (await q(`SELECT w.id, w.name, w.settings->'agent_rules' AS ar, bool_or(m.role IN ('admin', 'pmo_director')) AS can, jsonb_agg(jsonb_build_object('role', m.role, 'st', m.scope_type, 'sid', m.scope_id)) AS grants
         FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = $1 AND w.kind = 'business' GROUP BY w.id, w.name, w.settings ORDER BY w.id`, [userId])).rows;
-      return rows.map((r) => ({ id: Number(r.id), name: r.name, can_manage: !!r.can, ar: r.ar && typeof r.ar === 'object' ? r.ar : null }));
+      const out = [];
+      for (const r of rows) {
+        const nodeRules = (await q("SELECT settings->'agent_rules_nodes' AS n FROM workspaces WHERE id = $1", [r.id])).rows[0].n || {};
+        const nodes = (await q("SELECT id, kind, name, parent_id FROM structure_nodes WHERE workspace_id = $1 AND status = 'active' ORDER BY kind DESC, name", [r.id])).rows.map((n) => ({ id: Number(n.id), kind: n.kind, name: n.name, parent_id: n.parent_id == null ? null : Number(n.parent_id), ar: nodeRules[String(n.id)] || null }));
+        const grants = r.grants || [];
+        // a program manager sets the rules for their own program, the Admin and the PMO Director for any portfolio or program
+        for (const n of nodes) n.can_manage = !!r.can || grants.some((g) => g.role === 'program_manager' && g.st === 'program' && Number(g.sid) === n.id);
+        out.push({ id: Number(r.id), name: r.name, can_manage: !!r.can, ar: r.ar && typeof r.ar === 'object' ? r.ar : null, nodes });
+      }
+      return out;
     } catch (e) { return []; }
   }
-  function merged(personal, list) {
+  function merged(personal, list, extra = []) {
     const rules = { ...personal.rules }, matrix = { ...personal.matrix }, by = [];
-    for (const o of list) {
+    for (const o of [...list, ...extra]) {
       if (!o.ar) continue;
       const r = o.ar.rules || {}, m = o.ar.matrix || {};
       if (r.kill_switch) rules.kill_switch = true;
@@ -164,8 +173,24 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     }
     return { ...normalizeSetup(rules, matrix), by };
   }
-  const effective = async (userId) => merged(await settings(userId), await orgs(userId));
-  const setupView = (s, eff, list) => ({ rules: s.rules, matrix: s.matrix, actions: ACTIONS, levels: LEVELS, modes: MODES, never_act: [...NEVER_ACT], effective: { rules: (eff || s).rules, matrix: (eff || s).matrix }, limited_by: eff ? eff.by : [], org_manage: (list || []).filter((o) => o.can_manage).map((o) => ({ id: o.id, name: o.name })) });
+  // For a run on one project the rules of the portfolio and program the project sits in apply as well.
+  async function nodeLayers(projectId) {
+    try {
+      const p = (await q('SELECT workspace_id, parent_id FROM projects WHERE id = $1', [Number(projectId)])).rows[0];
+      if (!p || !p.workspace_id || !p.parent_id) return [];
+      const rules = (await q("SELECT settings->'agent_rules_nodes' AS n FROM workspaces WHERE id = $1", [p.workspace_id])).rows[0].n || {};
+      const out = []; let id = Number(p.parent_id);
+      for (let i = 0; i < 4 && id; i++) {
+        const n = (await q('SELECT id, name, parent_id FROM structure_nodes WHERE id = $1 AND workspace_id = $2', [id, p.workspace_id])).rows[0];
+        if (!n) break;
+        if (rules[String(n.id)]) out.push({ name: n.name, ar: rules[String(n.id)] });
+        id = n.parent_id == null ? 0 : Number(n.parent_id);
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  const effective = async (userId, projectId) => merged(await settings(userId), await orgs(userId), projectId ? await nodeLayers(projectId) : []);
+  const setupView = (s, eff, list) => ({ rules: s.rules, matrix: s.matrix, actions: ACTIONS, levels: LEVELS, modes: MODES, never_act: [...NEVER_ACT], effective: { rules: (eff || s).rules, matrix: (eff || s).matrix }, limited_by: eff ? eff.by : [], org_manage: (list || []).filter((o) => o.can_manage || o.nodes.some((n) => n.can_manage)).map((o) => ({ id: o.id, name: o.name })) });
   const fullView = async (s, userId) => { const list = await orgs(userId); return setupView(s, merged(s, list), list); };
 
   // What the Agents screen opens with: my agents (the ones I made and the ones I added), the starter templates, and my setup.
@@ -434,14 +459,14 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const id = store.nid();
     if (await runCols()) await q('INSERT INTO agent_runs(id, agent_id, user_id, project_id, project_name, status, result, trigger, changes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [id, r.id, uid(), P.id, P.p.name, status, result, trigger, JSON.stringify(changes)]);
     else await q('INSERT INTO agent_runs(id, agent_id, user_id, project_id, project_name, status, result) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, r.id, uid(), P.id, P.p.name, status, result]);
-    return { id, agent_id: r.id, project_id: P.id, project: P.p.name, status, result, trigger, changes, effective_mode: effective };
+    return { id, agent_id: r.id, project_id: P.id, project: P.p.name, status, result, trigger, changes, effective_mode: effective, limited_by: s.by };
   }
   on('POST', '/api/agents/(\\d+)/run', async (m, query, b) => {
     await need();
     const r = await one(idOf(m[1]));
     if (!r || !r.installed) throw err(404, 'Agent not found');
     if (r.paused) throw err(409, 'This agent is paused. Resume it to run it.');
-    const s = await effective(uid());
+    const s = await effective(uid(), b && b.project_id);
     if (s.rules.kill_switch) throw err(409, 'All agents are switched off in your Setup. Switch them on to run one.');
     if (!process.env.ANTHROPIC_API_KEY) throw err(503, 'The AI service is not connected on this server');
     const today = num((await q("SELECT count(*) AS c FROM agent_runs WHERE user_id = $1 AND created_at > now() - interval '1 day'", [uid()])).rows[0].c);
@@ -487,14 +512,17 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   // ---------- organization rules: read and set ----------
   on('GET', '/api/agents/org', async () => {
     const list = await orgs(uid());
-    return { orgs: list.map((o) => ({ id: o.id, name: o.name, can_manage: o.can_manage, rules: o.ar ? normalizeSetup(o.ar.rules, o.ar.matrix) : null })) };
+    return { orgs: list.map((o) => ({ id: o.id, name: o.name, can_manage: o.can_manage, rules: o.ar ? normalizeSetup(o.ar.rules, o.ar.matrix) : null, nodes: o.nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, can_manage: n.can_manage, rules: n.ar ? normalizeSetup(n.ar.rules, n.ar.matrix) : null })) })) };
   });
   on('PUT', '/api/agents/org', async (m, query, b) => {
     const o = (await orgs(uid())).find((x) => x.id === Number(b && b.workspace_id));
     if (!o) throw err(404, 'Organization not found');
-    if (!o.can_manage) throw err(403, 'Only an Admin or PMO Director can set the organization rules for agents');
+    const node = b.node_id != null && b.node_id !== '' ? o.nodes.find((n) => n.id === Number(b.node_id)) : null;
+    if (b.node_id != null && b.node_id !== '' && !node) throw err(404, 'Portfolio or program not found');
+    if (node ? !node.can_manage : !o.can_manage) throw err(403, node ? 'You can set agent rules only for a program you run' : 'Only an Admin or PMO Director can set the organization rules for agents');
     const patch = b.clear ? null : guard(() => normalizeSetup(b.rules, b.matrix));
-    await q("UPDATE workspaces SET settings = CASE WHEN $2::jsonb IS NULL THEN settings - 'agent_rules' ELSE jsonb_set(settings, '{agent_rules}', $2::jsonb, true) END WHERE id = $1", [o.id, patch ? JSON.stringify(patch) : null]);
+    if (node) await q("UPDATE workspaces SET settings = CASE WHEN $3::jsonb IS NULL THEN jsonb_set(settings, '{agent_rules_nodes}', COALESCE(settings->'agent_rules_nodes', '{}'::jsonb) - $2::text, true) ELSE jsonb_set(settings, '{agent_rules_nodes}', COALESCE(settings->'agent_rules_nodes', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb), true) END WHERE id = $1", [o.id, String(node.id), patch ? JSON.stringify(patch) : null]);
+    else await q("UPDATE workspaces SET settings = CASE WHEN $2::jsonb IS NULL THEN settings - 'agent_rules' ELSE jsonb_set(settings, '{agent_rules}', $2::jsonb, true) END WHERE id = $1", [o.id, patch ? JSON.stringify(patch) : null]);
     return { ok: true, rules: patch };
   });
 

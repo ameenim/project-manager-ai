@@ -68,3 +68,31 @@ test('a person outside any organization is unaffected and cannot reach organizat
   assert.equal((await J('PUT', '/api/agents/org', { workspace_id: org, rules: {} }, o.token)).status, 404);
   assert.deepEqual((await J('GET', '/api/agents/setup', null, o.token)).data.setup.limited_by, []);
 });
+
+test('program rules: a program manager sets rules for their own program only, and they apply to the projects in it on top of the organization', async () => {
+  await s.app.db.query("UPDATE billing_accounts SET plan_code = 'enterprise' WHERE workspace_id = $1", [org]);
+  const G1 = (await J('POST', `/api/orgs/${org}/programs`, { name: 'Digital' }, A.token)).data.id;
+  const G2 = (await J('POST', `/api/orgs/${org}/programs`, { name: 'Field' }, A.token)).data.id;
+  const PG = await s.user('Prog');
+  const em = (await s.app.db.query('SELECT email FROM users WHERE id = $1', [PG.id])).rows[0].email;
+  assert.equal((await J('POST', `/api/orgs/${org}/invites`, { email: em, role: 'program_manager', program_id: G1 }, A.token)).status, 200);
+  assert.equal((await J('POST', `/api/orgs/invites/${(await J('GET', '/api/orgs', null, PG.token)).data.invites[0].id}/accept`, {}, PG.token)).status, 200);
+  const place = async (name, g) => { const p = await s.project(M.token, name); assert.equal((await J('POST', `/api/projects/${p.id}/move`, { organization_id: org }, M.token)).status, 200); assert.equal((await J('PUT', `/api/orgs/${org}/projects/${p.id}/program`, { program_id: g }, A.token)).status, 200); return p; };
+  const p1 = await place('In Digital', G1), p2 = await place('In Field', G2);
+  const seen = (await J('GET', '/api/agents/org', null, PG.token)).data.orgs[0];
+  assert.equal(seen.can_manage, false); assert.deepEqual(seen.nodes.filter((n) => n.can_manage).map((n) => n.name), ['Digital']);
+  assert.equal((await J('PUT', '/api/agents/org', { workspace_id: org, node_id: G1, rules: { ceiling: 'suggest' } }, PG.token)).status, 200);
+  assert.equal((await J('PUT', '/api/agents/org', { workspace_id: org, node_id: G2, rules: { ceiling: 'suggest' } }, PG.token)).status, 403, 'not their program');
+  assert.equal((await J('PUT', '/api/agents/org', { workspace_id: org, rules: { ceiling: 'suggest' } }, PG.token)).status, 403, 'not the whole organization');
+  assert.equal((await J('PUT', '/api/agents/org', { workspace_id: org, node_id: 999999, rules: {} }, A.token)).status, 404);
+  const a = (await mk(M.token, { mode: 'approve' })).data.agent;
+  const r1 = await J('POST', `/api/agents/${a.id}/run`, { project_id: p1.id }, M.token);
+  assert.equal(r1.status, 200); assert.equal(r1.data.run.effective_mode, 'suggest'); assert.deepEqual(r1.data.run.limited_by, ['Digital']);
+  const r2 = await J('POST', `/api/agents/${a.id}/run`, { project_id: p2.id }, M.token);
+  assert.equal(r2.data.run.effective_mode, 'approve', 'the other program is not held to it'); assert.deepEqual(r2.data.run.limited_by, []);
+  await J('PUT', '/api/agents/org', { workspace_id: org, node_id: G2, rules: { kill_switch: true } }, A.token);
+  assert.equal((await J('POST', `/api/agents/${a.id}/run`, { project_id: p2.id }, M.token)).status, 409);
+  await J('PUT', '/api/agents/org', { workspace_id: org, node_id: G2, clear: true }, A.token);
+  assert.equal((await J('POST', `/api/agents/${a.id}/run`, { project_id: p2.id }, M.token)).status, 200);
+  assert.equal((await J('GET', '/api/agents/org', null, A.token)).data.orgs[0].nodes.find((n) => n.id === G2).rules, null);
+});
