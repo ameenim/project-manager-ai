@@ -1150,7 +1150,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
   });
   on('GET', '/api/connections', async () => { await connectors.loadConfig(); return { connections: connView() }; });
   // The agent registry and marketplace (see server/agents.js). Built in agents are listed and view only, any change is refused.
-  const AGENTS = agentsLib({ on, ctx, err, store, P_, stats, rawProject, S, TODAY, meter: () => meter, claude: () => require('./claude') });
+  const AGENTS = agentsLib({ on, ctx, err, store, P_, stats, rawProject, S, TODAY, meter: () => meter, claude: () => require('./claude'), applyAction, addInbox, describeAction });
   on('GET', '/api/agents', async () => ({ agents: agentsLib.listFor({ claude: !!process.env.ANTHROPIC_API_KEY, jira: !!CONN.jira, outlook: !!CONN.outlook }), ...(await AGENTS.overview()) }));
   on('POST', '/api/agents/(builtin:[^/]*)(?:/[a-z-]+)?', async (m) => agentsLib.assertChangeable(decodeURIComponent(m[1])));
   for (const mth of ['PUT', 'PATCH', 'DELETE']) on(mth, '/api/agents/(builtin:[^/]*)(?:/[a-z-]+)?', async (m) => agentsLib.assertChangeable(decodeURIComponent(m[1])));
@@ -1454,6 +1454,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
       else { const n = await processEvidence(P, d); out.push({ id: d.id, filename: d.filename, kind: d.kind, handled: 'progress', suggestions: n }); }
     }
     if (src.length) analyzeDocs(P, src).catch((e) => console.error(e));
+    if (out.some((x) => x.handled === 'progress' || x.handled === 'extraction')) AGENTS.onUpload(ctx().user.id, P.id);   // agents set to run on upload pick this up within a minute
     return { results: out };
   });
   // The text of one stored document, a page at a time, so the Thinking Area can read it before writing something related.
@@ -2825,6 +2826,31 @@ Rules:
     return ran;
   }
 
+  // Runs the agents that are due: the daily ones and the ones waiting for an upload, each as the person who uses the agent.
+  // A run that cannot start (paused, switched off, over the daily limit) is not retried for an hour.
+  const agentBusy = new Set(), agentWait = new Map();
+  async function runDueAgents(now = Date.now()) {
+    if (!process.env.ANTHROPIC_API_KEY) return 0;
+    let ran = 0;
+    for (const job of await AGENTS.due(now)) {
+      const key = `${job.user_id}:${job.agent_id}:${job.trigger}`;
+      if (agentBusy.has(key) || (agentWait.get(key) || 0) > now) continue;
+      agentBusy.add(key);
+      try {
+        const u = (await store.db.query('SELECT id, name, email, prefs, avatar FROM users WHERE id = $1', [job.user_id])).rows[0];
+        if (!u) continue;
+        let ids = job.project_id ? [job.project_id] : null;
+        if (!ids) { const { projects, order } = await store.forUser(u.id); ids = order.filter((id) => projects[id] && projects[id].p.status === 'active').slice(0, 3); }
+        for (const pid of ids) {
+          try { await handle({ user: u, method: 'POST', path: `/api/agents/${job.agent_id}/run`, query: {}, body: { project_id: Number(pid), trigger: job.trigger }, scheduled: true }); ran++; }
+          catch (e) { if ([409, 429, 402, 503].includes(e.status)) { agentWait.set(key, now + 3600e3); break; } }
+        }
+      } catch (e) { console.error('scheduled agent', job.agent_id, e.message); }
+      finally { agentBusy.delete(key); }
+    }
+    return ran;
+  }
+
   // The same sample projects the workspace sample button loads, created for a given owner without a request. Used by the test organization.
   async function createSamples(ownerId) {
     const made = [seedFirst(ownerId), ...seedPortfolio(ownerId)]; const ids = [];
@@ -2835,7 +2861,7 @@ Rules:
     }
     return ids;
   }
-  return { createSamples, handle, stats, runAs, runDueSyncs, FileResult, StreamResult, userView, saveUserFor: null, running, TODAY, captureAll, snapshots };
+  return { createSamples, handle, stats, runAs, runDueSyncs, runDueAgents, FileResult, StreamResult, userView, saveUserFor: null, running, TODAY, captureAll, snapshots };
 };
 module.exports.FileResult = FileResult;
 module.exports.StreamResult = StreamResult;

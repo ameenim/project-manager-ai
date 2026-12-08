@@ -31,7 +31,10 @@ function listFor(st) {
 const GROUPS = ['planning', 'risks', 'money', 'documents', 'meetings', 'reporting'];
 const MODES = ['notify', 'suggest', 'approve', 'auto'];          // how much an agent may do on its own, least to most
 const FOCUS = ['schedule', 'risks', 'payments', 'deliverables', 'review'];   // which facts of a project an agent reads
-const TRIGGERS = ['manual'];                                      // automatic triggers come in a later release
+const TRIGGERS = ['manual', 'daily', 'upload'];                   // when a run starts. Meeting end and sync change come later
+const DAILY_HOUR_UTC = 5;                                          // the daily run starts after this hour (UTC), early morning in the Gulf
+const CHANGE_TYPES = ['update_progress', 'change_schedule', 'add_risks', 'payments']; // what an agent may propose today. Documents and messages come later
+const MAX_CHANGES = 5;
 const ACTIONS = ['change_schedule', 'update_progress', 'add_risks', 'payments', 'create_documents', 'send_updates'];
 const LEVELS = ['never', 'ask', 'act'];
 const NEVER_ACT = new Set(['payments', 'send_updates']);            // money and messages to other people always need a person
@@ -56,8 +59,8 @@ function normalize(raw) {
   if (!MODES.includes(mode)) throw new SpecError('Choose how much the agent does on its own');
   const focus = [...new Set((Array.isArray(s.focus) ? s.focus : []).filter((f) => FOCUS.includes(f)))];
   if (!focus.length) throw new SpecError('Choose at least one thing for the agent to read');
-  const triggers = [...new Set((Array.isArray(s.triggers) ? s.triggers : ['manual']).filter((x) => TRIGGERS.includes(x)))];
-  return { instructions, mode, focus, triggers: triggers.length ? triggers : ['manual'] };
+  const triggers = [...new Set(['manual', ...(Array.isArray(s.triggers) ? s.triggers : []).filter((x) => TRIGGERS.includes(x))])];   // a person can always press Run
+  return { instructions, mode, focus, triggers };
 }
 
 // ---------- setup: rules and the permission matrix ----------
@@ -92,7 +95,7 @@ const TEMPLATES = [
   { key: 'closeout', group: 'planning', mode: 'suggest', focus: ['schedule', 'deliverables', 'payments'], instructions: 'Check whether this project is ready to close. List open tasks, open deliverables and unpaid milestones that block closing, and what to do about each.' },
 ];
 
-module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, rawProject, S, TODAY, meter, claude }) {
+module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, rawProject, S, TODAY, meter, claude, applyAction, addInbox, describeAction }) {
   const q = (sql, params) => store.db.query(sql, params);
   const uid = () => ctx().user.id;
   const num = (v) => (v == null ? 0 : Number(v));
@@ -287,14 +290,31 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     return { agent: visible(r) ? view(r) : null };
   });
 
-  // ---------- running: the agent reads one project and writes findings, it never changes the project ----------
+  // ---------- running: the agent reads one project, writes findings, and may propose changes ----------
+  // Findings are text. Changes never go straight into a project: each one becomes a card in the project's Updates inbox,
+  // where the person applies or dismisses it and can undo it. Only when the person's Setup allows "act and tell me" and both the
+  // ceiling and the agent are set to act alone does a change apply on its own, and then it shows in the inbox with Undo.
   const LV = { High: 3, Medium: 2, Low: 1 };
-  function facts(P, focus) {
+  let cols = false;     // agent_runs gained trigger and changes with migration 18. Until it is there, runs still work and automatic triggers wait.
+  async function runCols() {
+    if (cols) return true;
+    try { cols = (await q("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'agent_runs' AND column_name IN ('trigger', 'changes')")).rows[0].n === 2; } catch (e) { cols = false; }
+    return cols;
+  }
+  const allowedTypes = (s, mode) => (modeRank(mode) >= modeRank('approve') ? CHANGE_TYPES.filter((t) => s.matrix[t] !== 'never') : []);
+  function facts(P, focus, withIds, types) {
     const st = stats(P), today = TODAY(), out = [`Project: ${P.p.name}${P.p.client ? ` for ${P.p.client}` : ''}`, `Today: ${today}`];
+    const id = (x) => (withIds ? `[id ${x.id}] ` : '');
     if (focus.includes('schedule')) {
       out.push(`Progress ${st.progress}%${st.planned != null ? ` against ${st.planned}% planned` : ''}. Late tasks: ${st.overdue}. Health: ${st.health}. Forecast end: ${st.forecast_end || 'none'}. Contract end: ${P.p.end_date || 'none'}.`);
-      const late = S.progressMetrics(P.tasks, rawProject(P), today).rows.filter((t) => t.finish && t.finish < today && (t.progress || 0) < 100).slice(0, 12);
-      if (late.length) out.push('Late tasks:\n' + late.map((t) => `- ${t.name} (finish ${t.finish}, ${t.progress || 0}% done${t.assignee ? `, ${t.assignee}` : ''})`).join('\n'));
+      const rows = S.progressMetrics(P.tasks, rawProject(P), today).rows;
+      const late = rows.filter((t) => t.finish && t.finish < today && (t.progress || 0) < 100).slice(0, 12);
+      if (late.length) out.push('Late tasks:\n' + late.map((t) => `- ${id(t)}${t.name} (finish ${t.finish}, ${t.progress || 0}% done${t.assignee ? `, ${t.assignee}` : ''})`).join('\n'));
+      if (withIds && (types.includes('update_progress') || types.includes('change_schedule'))) {
+        const parents = new Set(P.tasks.map((t) => t.parent_id).filter(Boolean));
+        const open = P.tasks.filter((t) => !parents.has(t.id) && !t.is_milestone && (t.progress || 0) < 100).slice(0, 25);
+        if (open.length) out.push('Open tasks:\n' + open.map((t) => `- [id ${t.id}] ${t.name} (start ${t.start}, ${t.progress || 0}% done)`).join('\n'));
+      }
     }
     const items = (P.items || []).filter((i) => i.status !== 'ignored');
     if (focus.includes('risks')) {
@@ -303,7 +323,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     }
     if (focus.includes('payments')) {
       const p = items.filter((i) => i.kind === 'milestone' && (i.state || 'pending') !== 'paid').slice(0, 10);
-      out.push(p.length ? 'Payments not yet paid:\n' + p.map((i) => `- ${i.title} (due ${(i.data || {}).due_date || 'no date'}, ${i.state || 'pending'}${(i.data || {}).due_date && (i.data || {}).due_date < today ? ', late' : ''})`).join('\n') : 'Payments not yet paid: none');
+      out.push(p.length ? 'Payments not yet paid:\n' + p.map((i) => `- ${id(i)}${i.title} (due ${(i.data || {}).due_date || 'no date'}, ${i.state || 'pending'}${(i.data || {}).due_date && (i.data || {}).due_date < today ? ', late' : ''})`).join('\n') : 'Payments not yet paid: none');
     }
     if (focus.includes('deliverables')) {
       const d = items.filter((i) => i.kind === 'deliverable' && i.state !== 'closed').slice(0, 10);
@@ -313,6 +333,83 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     return out.join('\n');
   }
   const aiCall = (payload) => claude().callClaude(payload);
+  const SHAPES = {
+    update_progress: '{"type":"update_progress","task_id":<id of an open task>,"progress":<0 to 100>,"reason":"<one short sentence>"}',
+    change_schedule: '{"type":"change_schedule","task_id":<id of an open task>,"delay_days":<1 to 30 working days later>,"reason":"<one short sentence>"}',
+    add_risks: '{"type":"add_risks","title":"<short risk name>","description":"<one or two sentences>","probability":"High|Medium|Low","impact":"High|Medium|Low","reason":"<one short sentence>"}',
+    payments: '{"type":"payments","milestone_id":<id of a payment>,"state":"invoiced|paid","reason":"<one short sentence>"}',
+  };
+  const norm = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Turns one proposal from the model into a project action, or null when it does not hold up against the real project.
+  function toAction(P, c, types) {
+    if (!c || !types.includes(c.type)) return null;
+    const why = line(c.reason, 200);
+    if (c.type === 'update_progress' || c.type === 'change_schedule') {
+      const t = P.tasks.find((x) => x.id === Number(c.task_id));
+      if (!t || P.tasks.some((x) => x.parent_id === t.id) || (t.progress || 0) >= 100) return null;
+      if (c.type === 'update_progress') { const pr = Math.round(Number(c.progress)); if (!Number.isFinite(pr) || pr < 0 || pr > 100 || pr === (t.progress || 0)) return null; return { key: `progress:${t.id}`, why, action: { type: 'update_task', task_id: t.id, progress: pr } }; }
+      const d = Math.round(Number(c.delay_days)); if (!Number.isFinite(d) || d < 1 || d > 30) return null;
+      return { key: `schedule:${t.id}`, why, action: { type: 'update_task', task_id: t.id, delay_days: d } };
+    }
+    if (c.type === 'add_risks') {
+      const title = line(c.title, 200); if (title.length < 3) return null;
+      if ((P.items || []).some((i) => i.kind === 'risk' && i.status !== 'ignored' && norm(i.title) === norm(title))) return null;
+      const lv = (v) => (LV[v] ? v : 'Medium');
+      return { key: `risk:${norm(title).slice(0, 60)}`, why, action: { type: 'create_item', kind: 'risk', title, description: text(c.description, 500), data: { probability: lv(c.probability), impact: lv(c.impact), mitigation: '' } } };
+    }
+    if (c.type === 'payments') {
+      const it = (P.items || []).find((x) => x.id === Number(c.milestone_id) && x.kind === 'milestone' && x.status !== 'ignored');
+      const to = c.state === 'paid' ? 'paid' : c.state === 'invoiced' ? 'invoiced' : null;
+      if (!it || !to || (it.state || 'pending') === to || it.state === 'paid') return null;
+      return { key: `payment:${it.id}:${to}`, why, action: { type: to === 'paid' ? 'milestone_paid' : 'milestone_invoiced', milestone_id: it.id } };
+    }
+    return null;
+  }
+  // One run: reads the project, asks the model, sends proposed changes to the inbox, and keeps a record of the run.
+  async function execute({ r, P, spec, s, trigger, canEdit }) {
+    const effective = modeRank(spec.mode) > modeRank(s.rules.ceiling) ? s.rules.ceiling : spec.mode;
+    const types = canEdit ? allowedTypes(s, effective) : [];
+    const changeRules = types.length ? `\n\nYou may also propose changes. After your report, reply as JSON only, in this exact shape: {"report":"<your report, at most 8 short lines>","changes":[<at most ${MAX_CHANGES} changes>]}. Each change must use one of these shapes and only ids that appear in the data:\n${types.map((t) => SHAPES[t]).join('\n')}\nPropose a change only when the data clearly supports it. An empty list is fine. Never invent ids.` : '';
+    const how = types.length ? 'You can read the facts below, write findings, and propose changes as described at the end.' : 'You can only read the facts below and you cannot change anything. Reply with plain sentences or short lines, at most 8 lines.';
+    const system = `You are the agent "${r.title}" inside Project Manager AI. Follow the instructions you are given. ${how} Write in US English. Do not use dashes as punctuation and do not use semicolons. Do not invent facts that are not in the data.${changeRules}\n\nInstructions:\n${spec.instructions}`;
+    let status = 'done', result, changes = [];
+    try {
+      const out = await aiCall({ system, user: facts(P, spec.focus, types.length > 0, types), max_tokens: 1600 });
+      if (meter()) await meter().after('agent run', out);
+      let raw = String(out.text || ''), proposals = [];
+      if (types.length) {
+        const a = raw.indexOf('{'), z = raw.lastIndexOf('}');
+        try { const j = JSON.parse(raw.slice(a, z + 1)); raw = String(j.report || ''); proposals = Array.isArray(j.changes) ? j.changes.slice(0, MAX_CHANGES) : []; } catch (e) { proposals = []; }
+      }
+      result = text(raw, 3000) || 'The agent had nothing to report.';
+      const seen = new Set();
+      for (const c of proposals) {
+        const level = s.matrix[c && c.type];
+        if (!level || level === 'never') { changes.push({ outcome: 'blocked', type: c && c.type }); continue; }
+        const a = toAction(P, c, types);
+        if (!a || seen.has(a.key)) { changes.push({ outcome: 'skipped', type: c && c.type }); continue; }
+        seen.add(a.key);
+        const ext_id = `agent:${r.id}:${a.key}`;
+        if (P.inbox.some((x) => x.ext_id === ext_id && x.status === 'pending')) { changes.push({ outcome: 'duplicate', type: c.type, summary: describeAction(P, a.action) }); continue; }
+        const base = { source: 'agent', ext_id, sender: r.title, subject: r.title, body: a.why, action: a.action, confidence: null };
+        if (level === 'act' && effective === 'auto') {
+          try {
+            const o = applyAction(P, a.action, `Agent: ${r.title}`, null);
+            addInbox(P, { ...base, status: 'auto_applied', action: { ...a.action, prev: o.prev, summary: o.summary }, summary: o.summary });
+            changes.push({ outcome: 'applied', type: c.type, summary: o.summary });
+          } catch (e) { changes.push({ outcome: 'skipped', type: c.type }); }
+        } else {
+          const summary = describeAction(P, a.action);
+          addInbox(P, { ...base, status: 'pending', summary });
+          changes.push({ outcome: 'proposed', type: c.type, summary });
+        }
+      }
+    } catch (e) { status = 'failed'; result = 'The agent could not finish. Try again in a moment.'; changes = []; }
+    const id = store.nid();
+    if (await runCols()) await q('INSERT INTO agent_runs(id, agent_id, user_id, project_id, project_name, status, result, trigger, changes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [id, r.id, uid(), P.id, P.p.name, status, result, trigger, JSON.stringify(changes)]);
+    else await q('INSERT INTO agent_runs(id, agent_id, user_id, project_id, project_name, status, result) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, r.id, uid(), P.id, P.p.name, status, result]);
+    return { id, agent_id: r.id, project_id: P.id, project: P.p.name, status, result, trigger, changes, effective_mode: effective };
+  }
   on('POST', '/api/agents/(\\d+)/run', async (m, query, b) => {
     await need();
     const r = await one(idOf(m[1]));
@@ -324,28 +421,44 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const today = num((await q("SELECT count(*) AS c FROM agent_runs WHERE user_id = $1 AND created_at > now() - interval '1 day'", [uid()])).rows[0].c);
     if (today >= s.rules.daily_runs) throw err(429, `You reached your limit of ${s.rules.daily_runs} agent runs for today. You can raise it in Setup.`);
     const P = P_(b && b.project_id, 'viewer');            // only a project the person can already open
+    let canEdit = false; try { P_(b && b.project_id, 'editor'); canEdit = true; } catch (e) { canEdit = false; }
     const spec = clean(r.run_spec);
+    // only the scheduler may say a run was automatic, and only for a trigger this agent has
+    const trigger = ctx().scheduled && b && ['daily', 'upload'].includes(b.trigger) && spec.triggers.includes(b.trigger) ? b.trigger : 'manual';
     if (meter()) { const stop = await meter().before(); if (stop) throw err(402, stop); }
-    const system = `You are the agent "${r.title}" inside Project Manager AI. Follow the instructions you are given. You can only read the facts below and you cannot change anything. Reply with plain sentences or short lines, at most 8 lines, in US English. Do not use dashes as punctuation and do not use semicolons. Do not invent facts that are not in the data.\n\nInstructions:\n${spec.instructions}`;
-    let status = 'done', result;
-    try {
-      const out = await aiCall({ system, user: facts(P, spec.focus), max_tokens: 1200 });
-      if (meter()) await meter().after('agent run', out);
-      result = text(out.text, 3000) || 'The agent had nothing to report.';
-    } catch (e) { status = 'failed'; result = 'The agent could not finish. Try again in a moment.'; }
-    const id = store.nid();
-    await q('INSERT INTO agent_runs(id, agent_id, user_id, project_id, project_name, status, result) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, r.id, uid(), P.id, P.p.name, status, result]);
-    return { run: { id, agent_id: r.id, project_id: P.id, project: P.p.name, status, result, effective_mode: modeRank(spec.mode) > modeRank(s.rules.ceiling) ? s.rules.ceiling : spec.mode } };
+    return { run: await execute({ r, P, spec, s, trigger, canEdit }) };
   });
   on('GET', '/api/agents/(\\d+)/runs', async (m) => {
     await need();
     const r = await one(idOf(m[1]));
     if (!visible(r)) throw err(404, 'Agent not found');
-    const rows = (await q('SELECT id, project_id, project_name, status, result, created_at FROM agent_runs WHERE agent_id = $1 AND user_id = $2 ORDER BY created_at DESC, id DESC LIMIT 20', [r.id, uid()])).rows;
-    return { runs: rows.map((x) => ({ id: x.id, project_id: x.project_id, project: x.project_name, status: x.status, result: x.result, at: x.created_at })) };
+    const withCols = await runCols();
+    const rows = (await q(`SELECT id, project_id, project_name, status, result, created_at${withCols ? ', trigger, changes' : ''} FROM agent_runs WHERE agent_id = $1 AND user_id = $2 ORDER BY created_at DESC, id DESC LIMIT 20`, [r.id, uid()])).rows;
+    return { runs: rows.map((x) => ({ id: x.id, project_id: x.project_id, project: x.project_name, status: x.status, result: x.result, at: x.created_at, trigger: x.trigger || 'manual', changes: x.changes || [] })) };
   });
 
-  return { overview };
+  // ---------- automatic runs ----------
+  // An upload only leaves a note here. The scheduler (every minute) turns notes and the daily schedule into runs, as the person.
+  const uploads = new Map();
+  const onUpload = (userId, projectId) => { uploads.set(`${userId}:${projectId}`, { user_id: Number(userId), project_id: Number(projectId) }); };
+  async function due(now = Date.now()) {
+    const notes = [...uploads.values()]; uploads.clear();
+    if (!(await tables()) || !(await runCols())) return [];
+    const rows = (await q(`SELECT i.user_id, a.id AS agent_id, (CASE WHEN a.owner_id = i.user_id THEN a.spec ELSE COALESCE(a.published_spec, a.spec) END) AS spec
+      FROM agent_installs i JOIN agents a ON a.id = i.agent_id WHERE i.paused = false LIMIT 2000`)).rows.filter((x) => x.spec && Array.isArray(x.spec.triggers) && x.spec.triggers.some((t) => t !== 'manual'));
+    const jobs = [];
+    for (const n of notes) for (const x of rows) if (x.user_id === n.user_id && x.spec.triggers.includes('upload')) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: 'upload', project_id: n.project_id });
+    if (new Date(now).getUTCHours() >= DAILY_HOUR_UTC) {
+      for (const x of rows) {
+        if (!x.spec.triggers.includes('daily')) continue;
+        const done = num((await q("SELECT count(*) AS c FROM agent_runs WHERE agent_id = $1 AND user_id = $2 AND trigger = 'daily' AND created_at >= date_trunc('day', now())", [x.agent_id, x.user_id])).rows[0].c);
+        if (!done) jobs.push({ user_id: x.user_id, agent_id: x.agent_id, trigger: 'daily', project_id: null });
+      }
+    }
+    return jobs;
+  }
+
+  return { overview, due, onUpload };
 };
 
 // Any change to a built in agent goes through here. Built in agents are refused with 403, an unknown id is a 404.

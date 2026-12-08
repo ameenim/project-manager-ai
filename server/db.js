@@ -700,6 +700,11 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS agent_runs_agent_idx ON agent_runs(agent_id, user_id, created_at DESC);
   `,
+  // 18: a run remembers what started it (manual, daily or upload) and what changes it proposed or made. Automatic triggers wait for these columns.
+  `
+  ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS trigger TEXT NOT NULL DEFAULT 'manual';
+  ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS changes JSONB NOT NULL DEFAULT '[]'::jsonb;
+  `,
 ];
 
 async function openPg(url) {

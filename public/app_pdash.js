@@ -185,7 +185,7 @@
   PM.act = { undoable, setState, progress, report, peek };
 
   // ================= project dashboard widgets =================
-  const SRC = { teams: 'chat', email: 'mail', jira: 'jira', upload: 'file', manual: 'edit' };
+  const SRC = { teams: 'chat', email: 'mail', jira: 'jira', upload: 'file', manual: 'edit', agent: 'agent' };
   const stateTone = (s) => (s === 'paid' || s === 'closed' ? 'green' : s === 'invoiced' ? 'blue' : '');
   const monthLabel = (m) => PM.dtf(S.lang === 'ar' ? 'ar-AE' : 'en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(m + '-01T00:00:00Z'));
   // Display currency for a project: converts from the project's own currency when the toggle is on (same rates as the main overview)

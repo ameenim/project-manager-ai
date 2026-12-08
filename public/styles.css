@@ -723,7 +723,7 @@ h1 { font-size: var(--fs-title); } h2, h3 { font-size: var(--fs-heading); } h4, 
 .upd.dismissed, .upd.undone, .upd.no_action, .upd.unassigned { box-shadow: none; background: var(--surface-2); }
 .upd-h { display: flex; align-items: center; gap: 10px; }
 .upd-src { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); flex: none; }
-.upd-src.s-jira { background: var(--violet-soft); color: var(--violet); } .upd-src.s-email { background: var(--warning-soft); color: var(--warning); } .upd-src.s-upload, .upd-src.s-manual { background: var(--surface-2); color: var(--muted); }
+.upd-src.s-jira { background: var(--violet-soft); color: var(--violet); } .upd-src.s-email { background: var(--warning-soft); color: var(--warning); } .upd-src.s-upload, .upd-src.s-manual { background: var(--surface-2); color: var(--muted); } .upd-src.s-agent { background: var(--violet-soft); color: var(--violet); }
 .upd-msg { margin: 10px 0 0; padding: 8px 12px; border-inline-start: 3px solid var(--border-strong); background: var(--surface-2); border-radius: 0 var(--r-s) var(--r-s) 0; color: var(--text); }
 [dir="rtl"] .upd-msg { border-radius: var(--r-s) 0 0 var(--r-s); }
 .upd-msg.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

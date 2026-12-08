@@ -239,6 +239,7 @@ async function createApp(opts = {}) {
     }
   }
   if (!opts.noScheduler) { const tick = setInterval(() => api.runDueSyncs().catch((e) => console.error('sync tick', e.message)), 60e3); tick.unref(); }
+  if (!opts.noScheduler) { const tick = setInterval(() => api.runDueAgents().catch((e) => console.error('agent tick', e.message)), 60e3); tick.unref(); }
   setInterval(() => { auth.purgeExpired().catch(() => {}); auth.purgeResets(); }, 3600e3).unref();
   if (opts.opsJobs !== false) { usage.prune(); setInterval(() => usage.prune(), 6 * 3600e3).unref(); secLog.prune(); setInterval(() => secLog.prune(), 6 * 3600e3).unref(); }
 

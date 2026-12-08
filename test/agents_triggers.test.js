@@ -1,0 +1,168 @@
+'use strict';
+// Agents that propose changes and run on their own. Changes go to the project's Updates inbox where they can be applied or undone,
+// the Setup matrix and ceiling decide what may happen, and the daily and upload triggers start runs through the scheduler.
+// The model is scripted, so no test reaches the network.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { start } = require('./helpers');
+const claude = require('../server/claude');
+
+let s; const realCall = claude.callClaude; let reply = null; let aiCalls = [];
+before(async () => {
+  process.env.ANTHROPIC_API_KEY = 'test-key';
+  claude.callClaude = async (p) => { aiCalls.push(p); return { text: typeof reply === 'function' ? reply(p) : reply || 'Nothing to report.', usage: { input_tokens: 10, output_tokens: 10 } }; };
+  s = await start({ noScheduler: true });
+});
+after(async () => { claude.callClaude = realCall; delete process.env.ANTHROPIC_API_KEY; await s.close(); });
+
+const SPEC = { instructions: 'Keep the schedule honest and log what is missing from the plan.', mode: 'approve', focus: ['schedule', 'risks', 'payments'], triggers: ['manual'] };
+const mk = async (tok, spec = {}) => { const r = await s.call('POST', '/api/agents', { title: 'Plan keeper', description: 'Keeps the plan honest', group: 'planning', spec: { ...SPEC, ...spec } }, tok); assert.equal(r.status, 200, JSON.stringify(r.data)); return r.data.agent; };
+const setup = (tok, rules, matrix) => s.call('PUT', '/api/agents/setup', { rules, matrix }, tok);
+async function world(tok) {
+  const p = await s.project(tok, 'Gamma');
+  const t = { id: (await s.call('POST', `/api/projects/${p.id}/tasks`, { name: 'Build module', duration: 5, start: '2020-01-06' }, tok)).data.created };
+  const pay = (await s.call('POST', `/api/projects/${p.id}/items`, { kind: 'milestone', title: 'Advance payment', data: { due_date: '2020-02-01', amount: 100 } }, tok)).data.item;
+  return { p, t, pay };
+}
+const inbox = async (tok, pid) => (await s.call('GET', `/api/projects/${pid}/inbox`, null, tok)).data.inbox;
+const json = (changes) => JSON.stringify({ report: 'One task is stuck.', changes });
+
+test('asks first: proposed changes become pending cards in the project inbox and nothing changes until applied', async () => {
+  const u = await s.user('Asker'); const { p, t } = await world(u.token); const a = await mk(u.token);
+  reply = json([{ type: 'update_progress', task_id: t.id, progress: 40, reason: 'Half the work is in review.' }, { type: 'add_risks', title: 'Vendor may slip', description: 'The vendor has no delivery date.', probability: 'High', impact: 'High', reason: 'No date.' }]);
+  aiCalls = [];
+  const r = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.run.result, 'One task is stuck.');
+  assert.deepEqual(r.data.run.changes.map((c) => c.outcome), ['proposed', 'proposed']);
+  assert.match(aiCalls[0].user, new RegExp(`\\[id ${t.id}\\]`), 'the model is shown real ids');
+  const rows = (await inbox(u.token, p.id)).filter((x) => x.source === 'agent');
+  assert.equal(rows.length, 2); assert.ok(rows.every((x) => x.status === 'pending' && x.sender === 'Plan keeper'));
+  const proj = (await s.call('GET', `/api/projects/${p.id}`, null, u.token)).data;
+  assert.equal(JSON.stringify(proj).includes('Vendor may slip'), false, 'no risk was logged yet');
+  const row = rows.find((x) => /progress/.test(x.summary));
+  const ap = await s.call('POST', `/api/inbox/${row.id}/apply`, {}, u.token);
+  assert.equal(ap.status, 200);
+  const un = await s.call('POST', `/api/inbox/${row.id}/undo`, {}, u.token);
+  assert.equal(un.status, 200, 'the same Undo as every other update card');
+  // running again does not pile up the same card twice
+  const again = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.ok(again.data.run.changes.some((c) => c.outcome === 'duplicate'));
+  assert.equal((await inbox(u.token, p.id)).filter((x) => x.source === 'agent' && x.status === 'pending').length, 2);
+});
+
+test('the model cannot make things up: wrong ids, summary tasks, silly values, repeats and unknown types are skipped', async () => {
+  const u = await s.user('Careful'); const { p, t, pay } = await world(u.token); const a = await mk(u.token);
+  await s.call('PUT', '/api/agents/setup', { rules: { ceiling: 'approve' }, matrix: { payments: 'ask' } }, u.token);
+  reply = json([
+    { type: 'update_progress', task_id: 999999, progress: 50 }, { type: 'update_progress', task_id: t.id, progress: 400 },
+    { type: 'payments', milestone_id: pay.id, state: 'invoiced', reason: 'The work is done.' },
+    { type: 'change_schedule', task_id: t.id, delay_days: 99 }, { type: 'delete_everything', task_id: t.id },
+    { type: 'payments', milestone_id: pay.id, state: 'refunded' }, { type: 'update_progress', task_id: t.id, progress: 0 },
+  ]);
+  const r = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  const out = r.data.run.changes.map((c) => c.outcome);
+  assert.equal(out.filter((o) => o === 'proposed').length, 1, JSON.stringify(r.data.run.changes));
+  assert.ok(out.includes('skipped')); assert.ok(out.length <= 5, 'at most five changes are looked at');
+  assert.equal((await inbox(u.token, p.id)).filter((x) => x.source === 'agent').length, 1);
+});
+
+test('the permission matrix decides: never drops a change, ask proposes it, and only act with the auto ceiling applies it alone', async () => {
+  const u = await s.user('Matrix'); const { p, t } = await world(u.token);
+  await setup(u.token, { ceiling: 'auto' }, {}); const a = await mk(u.token, { mode: 'auto' });
+  await setup(u.token, { ceiling: 'auto' }, { update_progress: 'never', add_risks: 'act', change_schedule: 'ask' });
+  reply = json([{ type: 'update_progress', task_id: t.id, progress: 60 }, { type: 'add_risks', title: 'Key person leaves', description: 'Only one engineer knows the module.', probability: 'Medium', impact: 'High' }, { type: 'change_schedule', task_id: t.id, delay_days: 3 }]);
+  aiCalls = [];
+  const r = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.deepEqual(r.data.run.changes.map((c) => c.outcome), ['blocked', 'applied', 'proposed']);
+  assert.doesNotMatch(aiCalls[0].system, /"type":"update_progress"/, 'the model is not even told about a never action');
+  const rows = (await inbox(u.token, p.id)).filter((x) => x.source === 'agent');
+  const done = rows.find((x) => x.status === 'auto_applied');
+  assert.ok(done && /Key person leaves/.test(done.summary), 'applied and shown in the inbox');
+  assert.equal((await s.call('POST', `/api/inbox/${done.id}/undo`, {}, u.token)).status, 200, 'an automatic change can be undone');
+  // a lower ceiling turns the same agent into one that asks first
+  await setup(u.token, { ceiling: 'approve' }, { add_risks: 'act' });
+  reply = json([{ type: 'add_risks', title: 'Scope creep', description: 'Requests keep arriving.', probability: 'High', impact: 'Medium' }]);
+  const r2 = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.equal(r2.data.run.effective_mode, 'approve'); assert.deepEqual(r2.data.run.changes.map((c) => c.outcome), ['proposed']);
+});
+
+test('tell me and suggest agents are never offered the change shapes and the kill switch still wins', async () => {
+  const u = await s.user('Quiet'); const { p, t } = await world(u.token);
+  const a = await mk(u.token, { mode: 'suggest' }); aiCalls = []; reply = json([{ type: 'update_progress', task_id: t.id, progress: 70 }]);
+  const r = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.match(aiCalls[0].system, /cannot change anything/); assert.deepEqual(r.data.run.changes, []);
+  assert.equal((await inbox(u.token, p.id)).filter((x) => x.source === 'agent').length, 0);
+  await s.call('PUT', '/api/agents/setup', { rules: { kill_switch: true } }, u.token);
+  assert.equal((await s.call('POST', `/api/agents/${(await mk(u.token)).id}/run`, { project_id: p.id }, u.token)).status, 409);
+});
+
+test('a failed or unreadable answer still records the run and changes nothing', async () => {
+  const u = await s.user('Messy'); const { p } = await world(u.token); const a = await mk(u.token);
+  reply = 'This is not json at all, just a report.';
+  const r = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);
+  assert.equal(r.status, 200); assert.equal(r.data.run.status, 'done'); assert.deepEqual(r.data.run.changes, []);
+  assert.equal((await inbox(u.token, p.id)).filter((x) => x.source === 'agent').length, 0);
+});
+
+test('triggers: an agent can be set to run daily or on upload, manual is always there, and unknown triggers are dropped', async () => {
+  const u = await s.user('Trig');
+  const a = await mk(u.token, { triggers: ['daily', 'upload', 'nonsense'] });
+  assert.deepEqual(a.spec.triggers, ['manual', 'daily', 'upload']);
+  const b = await mk(u.token, { triggers: [] }); assert.deepEqual(b.spec.triggers, ['manual']);
+  const e = await s.call('PUT', `/api/agents/${a.id}`, { spec: { ...SPEC, triggers: ['daily'] } }, u.token);
+  assert.deepEqual(e.data.agent.spec.triggers, ['manual', 'daily']);
+});
+
+test('daily trigger: the scheduler runs the agent once a day as the person, not again the same day, and a manual run cannot pose as automatic', async () => {
+  const u = await s.user('Daily'); const { p } = await world(u.token); const a = await mk(u.token, { mode: 'suggest', triggers: ['daily'] });
+  reply = 'Quiet day.';
+  const manual = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id, trigger: 'daily' }, u.token);
+  assert.equal(manual.data.run.trigger, 'manual', 'only the scheduler can start an automatic run');
+  const noon = new Date(); noon.setUTCHours(12, 0, 0, 0);
+  const n = await s.app.api.runDueAgents(noon.getTime());
+  assert.ok(n >= 1, 'ran');
+  const runs = (await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs;
+  assert.ok(runs.some((x) => x.trigger === 'daily' && x.project === 'Gamma'));
+  const before = runs.length;
+  await s.app.api.runDueAgents(noon.getTime());
+  assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, before, 'once a day');
+  const early = new Date(); early.setUTCHours(2, 0, 0, 0);
+  const u2 = await s.user('Early'); await world(u2.token); const a2 = await mk(u2.token, { mode: 'suggest', triggers: ['daily'] });
+  await s.app.api.runDueAgents(early.getTime());
+  assert.equal((await s.call('GET', `/api/agents/${a2.id}/runs`, null, u2.token)).data.runs.length, 0, 'waits for the morning');
+});
+
+test('daily trigger respects pause, the kill switch and the daily limit', async () => {
+  const u = await s.user('Paused'); await world(u.token); const a = await mk(u.token, { mode: 'suggest', triggers: ['daily'] });
+  const noon = new Date(); noon.setUTCHours(12, 0, 0, 0);
+  await s.call('POST', `/api/agents/${a.id}/pause`, { paused: true }, u.token);
+  await s.app.api.runDueAgents(noon.getTime());
+  assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, 0, 'paused');
+  await s.call('POST', `/api/agents/${a.id}/pause`, { paused: false }, u.token);
+  await s.call('PUT', '/api/agents/setup', { rules: { kill_switch: true } }, u.token);
+  await s.app.api.runDueAgents(noon.getTime());
+  assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, 0, 'switched off');
+});
+
+test('upload trigger: a document upload makes the scheduler run agents set to run on upload, for that project only', async () => {
+  const u = await s.user('Upl'); const { p } = await world(u.token); const other = await s.project(u.token, 'Untouched');
+  const a = await mk(u.token, { mode: 'suggest', triggers: ['upload'] }); reply = 'Read the new document.';
+  const fd = new FormData(); fd.append('purpose', 'progress'); fd.append('files', new Blob(['Status report: the build module is 50 percent complete.'], { type: 'text/plain' }), 'status.txt');
+  const up = await s.call('POST', `/api/projects/${p.id}/documents`, fd, u.token);
+  assert.equal(up.status, 200, JSON.stringify(up.data));
+  await s.app.api.runDueAgents(Date.now());
+  const runs = (await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs;
+  assert.equal(runs.length, 1); assert.equal(runs[0].trigger, 'upload'); assert.equal(runs[0].project_id, p.id);
+  await s.app.api.runDueAgents(Date.now());
+  assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, 1, 'one upload, one run');
+  assert.notEqual(other.id, p.id);
+});
+
+test('stored only uploads do not trigger agents', async () => {
+  const u = await s.user('Store'); const { p } = await world(u.token); const a = await mk(u.token, { mode: 'suggest', triggers: ['upload'] });
+  const fd = new FormData(); fd.append('purpose', 'store'); fd.append('files', new Blob(['Notes'], { type: 'text/plain' }), 'n.txt');
+  await s.call('POST', `/api/projects/${p.id}/documents`, fd, u.token);
+  await s.app.api.runDueAgents(Date.now());
+  assert.equal((await s.call('GET', `/api/agents/${a.id}/runs`, null, u.token)).data.runs.length, 0);
+});
