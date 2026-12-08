@@ -22,6 +22,7 @@ const stt = require('./stt');
 const { LiveHub } = require('./live');
 const meetingExport = require('./meetings_export');
 const teamExtract = require('./team_extract');
+const agentsLib = require('./agents');
 
 const PUB = path.join(__dirname, '..', 'public');
 const TZ = process.env.APP_TZ || 'Asia/Dubai';
@@ -1148,6 +1149,9 @@ module.exports = function createApi(store, auth, connectors, ops) {
     return { billing: await billingView() };
   });
   on('GET', '/api/connections', async () => { await connectors.loadConfig(); return { connections: connView() }; });
+  // The agent registry. Built in agents are listed and view only, any change is refused (see server/agents.js).
+  on('GET', '/api/agents', async () => ({ agents: agentsLib.listFor({ claude: !!process.env.ANTHROPIC_API_KEY, jira: !!CONN.jira, outlook: !!CONN.outlook }) }));
+  for (const mth of ['POST', 'PUT', 'PATCH', 'DELETE']) on(mth, '/api/agents(?:/([^/]+))?(?:/[a-z-]+)?', async (m) => agentsLib.assertChangeable(m[1] ? decodeURIComponent(m[1]) : ''));
   // Shared OAuth credentials affect every account, so only a super admin may change them.
   on('POST', '/api/connections/(jira|outlook)/setup', async (mm, q, b) => {
     if (!ctx().user.is_super) throw err(403, 'Only super admins can configure shared integrations.');
