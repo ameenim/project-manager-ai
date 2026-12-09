@@ -376,9 +376,9 @@ h3 { font-size: var(--fs-heading); font-weight:var(--fw); line-height: 1.35; }
 form { display: flex; flex-direction: column; gap: 14px; }
 .f { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-body); font-weight:var(--fw); }
 .f .in-w { position: relative; display: flex; }
-.f input { width: 100%; padding: 11px 12px; min-height: 44px; border-radius: var(--r-m); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: var(--fw) 16px var(--font); transition: border-color .15s, box-shadow .15s; }
+.f input { width: 100%; padding: 11px 12px; min-height: 44px; border-radius: var(--r-m); border: 1px solid var(--border-input); background: var(--surface); color: var(--text); font: var(--fw) 16px var(--font); transition: border-color .15s, box-shadow .15s; }
 .f input:hover { border-color: var(--faint); }
-.f input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.f input:focus { outline: 2px solid var(--primary); outline-offset: 2px; border-color: var(--primary); }
 .f .eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--r-s); display: grid; place-items: center; }
 .f .hint { font-weight:var(--fw); font-size: var(--fs-small); color: var(--muted); }
 .f .err { font-weight:var(--fw); font-size: var(--fs-small); color: var(--danger); min-height: 0; }

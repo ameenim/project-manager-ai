@@ -95,8 +95,8 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .chip.red { background: var(--danger-soft); color: var(--danger); border-color: transparent; } .chip.blue { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .chip.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
 .filter-chip { cursor: pointer; user-select: none; } .filter-chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-input:not([type]), input[type=text], input[type=search], input[type=tel], input[type=url], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=datetime-local], select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-s); background: var(--surface); outline: none; }
-input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+input:not([type]), input[type=text], input[type=search], input[type=tel], input[type=url], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=datetime-local], select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-input); border-radius: var(--r-s); background: var(--surface); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); }
 
 /* Date picker (public/datepicker.js). Tokens only, light and dark, left to right and right to left. */
 .dp-w { position: relative; display: block; } .dp-w input { color: var(--text); font-size: var(--fs-body); font-weight:var(--fw); padding-inline-end: 40px; cursor: pointer; } .dp-w.open input { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
@@ -138,7 +138,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .wm-search { width: 100%; }
 
 /* File picker: a quiet button, not the browser default. */
-input[type=file] { max-width: 100%; padding: 6px; border: 1px dashed var(--border-strong); border-radius: var(--r-s); background: var(--surface-2); color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+input[type=file] { max-width: 100%; padding: 6px; border: 1px dashed var(--border-input); border-radius: var(--r-s); background: var(--surface-2); color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 input[type=file]:hover { border-color: var(--primary); }
 input[type=file]::file-selector-button { margin-inline-end: 10px; padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-small); font-weight:var(--fw); cursor: pointer; transition: border-color .15s var(--ease), background .15s var(--ease); }
 input[type=file]::file-selector-button:hover { border-color: var(--primary); background: var(--primary-soft); }
@@ -1335,7 +1335,7 @@ body.chat-open .an-dock { inset-inline-end: calc(var(--chat-w) + 16px); inset-bl
 .cht-sug { justify-content: flex-start; text-align: start; white-space: normal; }
 .cht-foot { border-top: 1px solid var(--border); padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
 .cht-composer { display: flex; align-items: flex-end; gap: 8px; }
-.cht-composer textarea { flex: 1; resize: none; max-height: 120px; min-height: 38px; line-height: 1.4; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-body); }
+.cht-composer textarea { flex: 1; resize: none; max-height: 120px; min-height: 38px; line-height: 1.4; padding: 8px 10px; border: 1px solid var(--border-input); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-body); }
 .cht-composer .btn.icon { width: 38px; height: 38px; display: grid; place-items: center; }
 @media (max-width: 600px) {
   .cht-panel { width: 100vw; inset-block: 0; border-inline-start: 0; }
@@ -1592,7 +1592,7 @@ body.ded-open { overflow: hidden; }
 .ct-form section { margin-bottom: 20px; } .ct-form h3, .ct-side h3 { margin: 0 0 8px; font-size: var(--fs-heading); }
 .ct-form .lb { font-size: var(--fs-small); color: var(--muted); font-weight:var(--fw); display: block; margin-bottom: 4px; }
 .ct-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 96px minmax(90px, auto); gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.ct-row input[type=color] { width: 44px; height: 34px; padding: 2px; border-radius: var(--r-s); border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer; }
+.ct-row input[type=color] { width: 44px; height: 34px; padding: 2px; border-radius: var(--r-s); border: 1px solid var(--border-input); background: var(--surface); cursor: pointer; }
 .ct-row .hex { font-family: var(--mono); text-transform: uppercase; } .ct-row .hex.bad { border-color: var(--danger); }
 .ct-ok { color: var(--success); font-size: var(--fs-small); font-weight:var(--fw); } .ct-warn { color: var(--warning); font-size: var(--fs-small); font-weight:var(--fw); }
 .ct-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 6px; }
@@ -1625,7 +1625,7 @@ body.ded-open { overflow: hidden; }
 .ded-pop .pal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; justify-items: center; }
 .ded-pop .pal button { width: 26px; height: 26px; min-height: 0; min-width: 0; border-radius: var(--r-s); border: 1px solid var(--border-strong); cursor: pointer; padding: 0; }
 .ded-pop .pal button:hover, .ded-pop .pal button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.ded-pop .cust { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); } .ded-pop .cust input { width: 44px; height: 28px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--r-s); background: none; }
+.ded-pop .cust { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); } .ded-pop .cust input { width: 44px; height: 28px; padding: 0; border: 1px solid var(--border-input); border-radius: var(--r-s); background: none; }
 .ded-logo { display: grid; gap: 8px; margin-bottom: 12px; } .ded-logo .pv { display: grid; place-items: center; min-height: 64px; padding: 10px; border: 1px dashed var(--border-strong); border-radius: var(--r-m); background: var(--surface-2); } .ded-logo .pv img { max-height: 48px; max-width: 100%; object-fit: contain; }
 .ded-logo .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ded-chart { margin: 4px 0 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface); display: grid; gap: 6px; justify-items: start; } .ded-chart img { max-width: 100%; height: auto; border-radius: var(--r-s); } .ded-chart figcaption { font-size: var(--fs-small); color: var(--muted); }
@@ -2089,7 +2089,7 @@ a.card:hover, .card.click:hover, .card[role="button"]:hover { transform: transla
 /* inputs */
 input:not([type]), input[type=text], input[type=search], input[type=tel], input[type=url], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=datetime-local], select, textarea { min-height: 36px; transition: border-color var(--t-fast), box-shadow var(--t-quick) var(--ease); }
 input:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) { border-color: var(--muted); }
-input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent); }
+:where(input, select, textarea):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* rows and lists */
 .list-item, .rd-item, .req, .upd-item { transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-quick) var(--ease), transform var(--t-quick) var(--ease); }
 .rd-item:hover, .req:hover { border-color: var(--border-strong); box-shadow: var(--shadow-2); transform: translateY(-1px); }

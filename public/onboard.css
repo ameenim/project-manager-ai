@@ -88,5 +88,5 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .bl-uses { margin: 0; padding-inline-start: 18px; line-height: 1.7; color: var(--muted); }
 
 /* phone fields follow the same input style as the rest of the app */
-input[type=tel] { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-s); background: var(--surface); outline: none; }
-input[type=tel]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+input[type=tel] { width: 100%; padding: 8px 10px; border: 1px solid var(--border-input); border-radius: var(--r-s); background: var(--surface); outline: none; }
+input[type=tel]:focus { outline: 2px solid var(--primary); outline-offset: 2px; border-color: var(--primary); }

@@ -15,7 +15,7 @@ body.mailpage { margin: 0; min-height: 100vh; background: var(--bg); color: var(
 .mp-btn:hover { background: var(--primary-600); }
 .mp-btn.ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
 .mp-btn[disabled] { opacity: .6; cursor: default; }
-.mp-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; margin: 6px 0 12px; }
+.mp-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-input); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; margin: 6px 0 12px; }
 .mp-msg { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); }
 .mp-msg.bad { background: var(--danger-soft); color: var(--danger); }
 .mp-msg.good { background: var(--success-soft); color: var(--success); }
@@ -23,5 +23,5 @@ body.mailpage { margin: 0; min-height: 100vh; background: var(--bg); color: var(
 .mp-note a { color: var(--muted); }
 .mp-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .mp-opt small { display: block; color: var(--muted); }
-.mp-opt select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; }
+.mp-opt select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-input); background: var(--surface); color: var(--text); font: inherit; }
 [hidden] { display: none !important; }
