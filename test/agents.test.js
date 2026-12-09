@@ -79,7 +79,9 @@ test('the screen is wired in: script, style, route, menu entry and icons', () =>
 
 test('every agent text exists in English and Arabic and follows the house punctuation', () => {
   const PM = { I18N: { en: {}, ar: {} }, views: {}, esc: (x) => x, t: (k) => k, icon: () => '', state: {} };
-  vm.runInNewContext(read('app_agents.js'), { window: { PM }, document: {}, location: {} });
+  const ctx = { window: { PM }, document: {}, location: {} };
+  vm.runInNewContext(read('i18n_lazy.js'), ctx);
+  vm.runInNewContext(read('app_agents.js'), ctx);
   const en = Object.keys(PM.I18N.en).sort(), ar = Object.keys(PM.I18N.ar).sort();
   assert.deepEqual(en, ar, 'same keys in both languages');
   for (const a of agents.BUILTIN) {

@@ -132,14 +132,14 @@ test('fonts and pictures are kept by the browser, scripts and styles keep their 
 test('screens that most visits never open are not loaded at start and each one has a real, versioned file', async () => {
   const page = (await raw('/app.html')).body.toString();
   const lazy = [...page.matchAll(/<script type="pm\/lazy" data-group="(\w+)" src="([^"]+)"/g)];
-  assert.deepEqual([...new Set(lazy.map((m) => m[1]))].sort(), ['brand', 'closure', 'connect', 'docs', 'meetings', 'org']);
+  assert.deepEqual([...new Set(lazy.map((m) => m[1]))].sort(), ['agents', 'brand', 'closure', 'connect', 'docs', 'meetings', 'org', 'wbuilder']);
   for (const m of lazy) {
     assert.match(m[2], /\.js\?v=[0-9a-f]{10}$/);
     const r = await raw('/' + m[2]);
     assert.equal(r.status, 200, m[2]); assert.match(r.headers['cache-control'], /immutable/);
   }
   const eager = [...page.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
-  for (const f of ['app_meetings.js', 'app_closure.js', 'app_brand.js', 'app_connect.js', 'app_editor.js', 'app_clienttpl.js', 'app_org.js']) assert.ok(!eager.includes(f), f + ' is not loaded eagerly');
+  for (const f of ['app_meetings.js', 'app_closure.js', 'app_brand.js', 'app_connect.js', 'app_editor.js', 'app_clienttpl.js', 'app_org.js', 'app_agents.js', 'app_widget_builder.js']) assert.ok(!eager.includes(f), f + ' is not loaded eagerly');
   for (const f of ['app.js', 'app_logs.js', 'app_review.js', 'app_chat.js']) assert.ok(eager.includes(f), f + ' still loads at start');
 });
 
