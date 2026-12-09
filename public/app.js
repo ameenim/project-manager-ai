@@ -88,6 +88,7 @@
   const stubView = (name, group) => { const stub = async function () { await lazy.load(group); const real = PM.views[name]; if (real === stub) throw new Error(t('err_network')); return real.apply(this, arguments); }; PM.views[name] = stub; };
   const stubObject = (key, methods, group) => { const stub = {}; methods.forEach((m) => { stub[m] = (...a) => lazy.load(group).then(() => { if (PM[key] === stub) throw new Error(t('err_network')); return PM[key][m](...a); }); }); PM[key] = stub; };
   stubView('organization', 'org'); stubView('tab_meetings', 'meetings'); stubView('tab_closure', 'closure'); stubView('brand', 'brand');
+  stubView('agents', 'agents'); stubView('widgetBuilder', 'wbuilder');
   stubObject('connect', ['wizard', 'mountRows'], 'connect');
   stubObject('clientTpl', ['upload', 'open', 'readLogo'], 'docs');
   stubObject('docEditor', ['open'], 'docs');
