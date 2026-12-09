@@ -10,7 +10,8 @@ test('app, admin, site and login pages load glass.css and live-bg.js', () => {
   for (const page of ['app.html', 'admin.html', 'index.html', 'login.html']) {
     const html = pub(page);
     assert.ok(/<link rel="stylesheet" href="glass\.css">/.test(html), page + ' links glass.css');
-    assert.ok(/<script src="live-bg\.js" defer><\/script>/.test(html), page + ' loads live-bg.js');
+    assert.ok(/<script src="live-bg\.js" defer( data-still)?><\/script>/.test(html), page + ' loads live-bg.js');
+    assert.strictEqual(/<script src="live-bg\.js" defer data-still><\/script>/.test(html), page === 'app.html' || page === 'admin.html', page + ' has the expected live-bg mode');
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
     assert.strictEqual(styles[styles.length - 1], 'glass.css', page + ' loads glass.css last');
   }
@@ -36,6 +37,7 @@ test('glass has fallbacks and the live background honors accessibility settings'
   assert.ok(/prefers-reduced-transparency/.test(css) && /prefers-contrast: more/.test(css), 'solid surfaces on request');
   const js = pub('live-bg.js');
   assert.ok(/prefers-reduced-motion/.test(js), 'reduced motion draws a still frame');
+  assert.ok(/data-still/.test(js) && /document\.currentScript/.test(js), 'still mode reads its script attribute');
   assert.ok(/visibilitychange/.test(js), 'pauses when the tab is hidden');
 });
 
