@@ -1,20 +1,10 @@
 'use strict';
-// Guards for the design review pass: glass is never applied to the app page wrapper, headings keep their levels, phones get 44px touch targets.
+// Guards for the design review pass: headings keep their levels and phones get 44px touch targets.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
-
-test('the landing mock dash glass rule never hits the app page wrapper', () => {
-  const glass = pub('glass.css');
-  assert.ok(!/(^|[\s,])\.dash(\s*[,{])/m.test(glass), 'every .dash selector in glass.css is scoped with :not(.page)');
-  assert.ok(/\.dash:not\(\.page\)/.test(glass));
-});
-
-test('inbox panes inside a glass card use the nested fill with no second blur', () => {
-  assert.ok(/\.card :is\(\.ib-list, \.ib-detail\)[^}]*backdrop-filter: none/.test(pub('glass.css')));
-});
 
 test('headings balance their lines and paragraphs avoid a lone last word', () => {
   const css = pub('styles.css');

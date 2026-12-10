@@ -117,16 +117,24 @@ test('lists are paged only when asked, and a page says how many there are and wh
   }
 });
 
-test('fonts and pictures are kept by the browser, scripts and styles keep their year long version cache', async () => {
+test('supported Tajawal weights are cached and unsupported font weights are absent', async () => {
+  for (const script of ['latin', 'arabic']) {
+    for (const weight of [500, 700, 800]) {
+      const font = await raw(`/fonts/tajawal-${script}-${weight}-normal.woff2`);
+      assert.equal(font.status, 200, `${script} ${weight} font exists`);
+      assert.match(font.headers['cache-control'], /max-age=2592000/);
+    }
+    for (const weight of [100, 200, 300, 400, 600, 900]) {
+      assert.equal((await raw(`/fonts/tajawal-${script}-${weight}-normal.woff2`)).status, 404, `${script} ${weight} font is absent`);
+    }
+  }
   const font = await raw('/fonts/tajawal-latin-500-normal.woff2');
-  assert.equal(font.status, 200); assert.match(font.headers['cache-control'], /max-age=2592000/);
   const pic = await raw('/landing/en-light-hero.webp');
-  assert.equal(pic.status, 200); assert.match(pic.headers['cache-control'], /max-age=86400.*stale-while-revalidate/);
   assert.equal((await raw('/fonts/tajawal-latin-500-normal.woff2', { 'if-none-match': font.headers.etag })).status, 304);
-  assert.equal((await raw('/fonts/tajawal-arabic-800-normal.woff2')).status, 404, 'the unused weight is gone');
+  assert.equal(pic.status, 200); assert.match(pic.headers['cache-control'], /max-age=86400.*stale-while-revalidate/);
   const page = (await raw('/app.html')).body.toString();
   assert.match(page, /rel="preload" href="\/fonts\/tajawal-latin-500-normal\.woff2" as="font"/);
-  assert.equal(/font-weight: 800/.test(fs.readFileSync(path.join(PUB, 'tokens.css'), 'utf8')), false);
+  assert.match(fs.readFileSync(path.join(PUB, 'tokens.css'), 'utf8'), /--fw-title:\s*800/);
 });
 
 test('screens that most visits never open are not loaded at start and each one has a real, versioned file', async () => {
@@ -216,17 +224,24 @@ test('the skeleton markup and styles exist for both text directions and reduced 
   assert.match(js, /role="status" aria-busy="true"/);
 });
 
-test('every interface weight is Tajawal Medium, only formatted bold in documents and answers stays Bold', () => {
+test('interface text, headings, titles and formatted bold use the three design weights', () => {
   const dir = PUB;
   const css = fs.readdirSync(dir).filter((f) => f.endsWith('.css'));
+  const allowed = new Set(['var(--fw)', 'var(--fw-head)', 'var(--fw-title)', 'var(--fw-strong)']);
   for (const f of css) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     if (f === 'tokens.css') continue;
-    assert.equal(/font-weight\s*:[ \t]*(?![ \t])(?!var\(--fw\)|var\(--fw-strong\))/.test(src), false, `${f} sets a raw font weight`);
+    for (const match of src.matchAll(/font-weight\s*:\s*([^;}]+)/g)) {
+      assert.ok(allowed.has(match[1].trim()), `${f} uses an approved weight token instead of ${match[1].trim()}`);
+    }
   }
   const tokens = fs.readFileSync(path.join(dir, 'tokens.css'), 'utf8');
-  assert.match(tokens, /--fw:\s*500/);
+  assert.match(tokens, /--fw:\s*500\b/);
+  assert.match(tokens, /--fw-head:\s*700\b/);
+  assert.match(tokens, /--fw-title:\s*800\b/);
+  assert.match(tokens, /--fw-strong:\s*700\b/);
+  assert.match(tokens, /h1\s*\{[^}]*font-weight:\s*var\(--fw-title\)/);
+  assert.match(tokens, /h2,\s*h3,\s*h4,\s*h5,\s*h6,\s*th,\s*legend,\s*optgroup\s*\{[^}]*font-weight:\s*var\(--fw-head\)/);
   for (const f of ['site.css', 'styles.css']) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /\nbody \{[^}]*font: var\(--fw\) /, `${f} body shorthand keeps Medium`);
-  assert.equal(/font-weight:\s*400/.test(tokens), false, 'the Regular weight is gone');
   assert.equal(fs.existsSync(path.join(dir, 'fonts', 'tajawal-latin-400-normal.woff2')), false);
 });
