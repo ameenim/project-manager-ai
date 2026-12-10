@@ -37,7 +37,7 @@ a.ag-chip.link:hover { border-color: var(--primary); }
 .ag-l { display: grid; gap: 4px; font-weight: var(--fw); }
 .ag-l input, .ag-l textarea, .ag-l select { font-weight: var(--fw); width: 100%; }
 .ag-fs { border: 1px solid var(--border); border-radius: var(--r-m); padding: 10px 14px 12px; margin: 0; min-width: 0; }
-.ag-fs legend { padding: 0 6px; font-weight: var(--fw); }
+.ag-fs legend { padding: 0 6px; font-weight: var(--fw-head); }
 .ag-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .ag-chk { display: inline-flex; align-items: center; gap: 8px; }
 .ag-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -59,7 +59,7 @@ a.ag-chip.link:hover { border-color: var(--primary); }
 .ag-mx { width: 100%; border-collapse: collapse; }
 .ag-mx th, .ag-mx td { padding: 10px 12px; border-top: 1px solid var(--border); text-align: center; font-size: var(--fs-body); }
 .ag-mx thead th { border-top: 0; font-size: var(--fs-small); color: var(--muted); }
-.ag-mx th:first-child, .ag-mx tbody th { text-align: start; font-weight: var(--fw); }
+.ag-mx th:first-child, .ag-mx tbody th { text-align: start; font-weight: var(--fw-head); }
 .ag-radio { display: inline-flex; padding: 6px; }
 .ag-radio.off { opacity: .45; }
 .ag-su-acts { gap: 10px; margin-top: 6px; flex-wrap: wrap; }
@@ -85,7 +85,7 @@ a.ag-chip.link:hover { border-color: var(--primary); }
 .ag-hd h3 { min-width: 0; }
 .ag-pv { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--r-m); }
 .ag-dhead { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
-.ag-dname { font-size: var(--fs-heading); font-weight: var(--fw); overflow-wrap: anywhere; }
+.ag-dname { font-size: var(--fs-heading); font-weight: var(--fw-head); overflow-wrap: anywhere; }
 .ag-chip.bad { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
 
 /* schedule picker */
