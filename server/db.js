@@ -874,7 +874,10 @@ async function prepareSchema(db, { managedProduction = false } = {}) {
 }
 
 async function open(opts = {}) {
-  const url = opts.url !== undefined ? opts.url : process.env.DATABASE_URL;
+  // An explicit embedded database (memory for tests, or a dir) always wins over DATABASE_URL,
+  // so running the tests in a workspace that has DATABASE_URL never writes to that database.
+  const embedded = !!(opts.memory || opts.dir);
+  const url = opts.url !== undefined ? opts.url : (embedded ? null : process.env.DATABASE_URL);
   const managedProduction = process.env.REPLIT_DEPLOYMENT === '1' && !opts.memory;
   if (managedProduction && !url) {
     throw new Error('DATABASE_URL is required in a published app. Replit must provision the production database; embedded storage is not a production fallback.');
