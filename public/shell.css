@@ -1,7 +1,7 @@
 /* Shell spacing, navigation sizing and touch layout. Surface colors and elevation come from tokens.css. */
 @media (min-width: 821px) {
   .shell { gap: 12px; padding: 12px; }
-  .sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l); box-shadow: var(--shadow-1); }
+  .sidebar { background: var(--rail); border: 1px solid var(--border); border-radius: var(--r-l); box-shadow: var(--shadow-1); }
   .proj-head {
     width: min(calc(var(--page-max, 1280px) - 56px), 100% - 56px);
     margin-inline: auto;

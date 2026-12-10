@@ -17,13 +17,13 @@
   --mono: "Tajawal", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
 
   /* neutrals, with a slight blue bias */
-  --bg: #f4f5fa; --surface: #ffffff; --surface-2: #f8f9fc; --border: #e6e9f1; --border-strong: #d0d6e4; --border-input: #7f89a1;
-  --text: #14192d; --muted: #525c75; --faint: #5d6882;
+  --bg: #f5f7fc; --surface: #ffffff; --surface-2: #f8f9fc; --rail: #eaeef7; --border: #dbe1ee; --border-strong: #c9d2e4; --border-input: #7f89a1;
+  --text: #141c30; --muted: #4f5a73; --faint: #5d6882;
   /* action */
   --primary: #2f55e4; --primary-600: #2444c4; --primary-soft: #e9eeff; --on-primary: #ffffff;
   /* status: green is good, amber is watch, red is late or destructive, violet is AI */
-  --success: #0b7a4b; --success-soft: #e3f5ec; --warning: #955300; --warning-soft: #fdf1db; --danger: #c0303b; --danger-soft: #fde8ea;
-  --violet: #6a45d8; --violet-soft: #efeafd;
+  --success: #12784a; --success-soft: #e3f5ec; --warning: #955300; --warning-soft: #fdf1db; --danger: #c0303b; --danger-soft: #fde8ea;
+  --violet: #6b4fd1; --violet-soft: #efeafd;
   --logo-ai: #7c3aed;
   --on-solid: #ffffff; /* text on a solid status fill */
   /* fixed colors that never change with the theme: brand panels, paper previews and dark hero surfaces */
@@ -53,8 +53,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d1220; --surface: #151b2c; --surface-2: #1a2236; --border: #252e47; --border-strong: #34405e; --border-input: #66738f;
-    --text: #e8ecf8; --muted: #a5afc8; --faint: #929dba;
+    --bg: #0a0f1d; --surface: #151c30; --surface-2: #1a2236; --rail: #0f1628; --border: #253050; --border-strong: #33416a; --border-input: #66738f;
+    --text: #e8ecf8; --muted: #a3adc6; --faint: #929dba;
     --primary: #86a2ff; --primary-600: #a3b9ff; --primary-soft: #1b2850; --on-primary: #0b1020;
     --success: #4fd196; --success-soft: #12301f; --warning: #f4b95a; --warning-soft: #35270f; --danger: #ff8187; --danger-soft: #3a1519;
     --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #a78bfa;
@@ -67,8 +67,8 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0d1220; --surface: #151b2c; --surface-2: #1a2236; --border: #252e47; --border-strong: #34405e; --border-input: #66738f;
-  --text: #e8ecf8; --muted: #a5afc8; --faint: #929dba;
+  --bg: #0a0f1d; --surface: #151c30; --surface-2: #1a2236; --rail: #0f1628; --border: #253050; --border-strong: #33416a; --border-input: #66738f;
+  --text: #e8ecf8; --muted: #a3adc6; --faint: #929dba;
   --primary: #86a2ff; --primary-600: #a3b9ff; --primary-soft: #1b2850; --on-primary: #0b1020;
   --success: #4fd196; --success-soft: #12301f; --warning: #f4b95a; --warning-soft: #35270f; --danger: #ff8187; --danger-soft: #3a1519;
   --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #a78bfa;
