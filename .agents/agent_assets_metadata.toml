@@ -1,0 +1,100 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "QsTfYW__xQyHDd454rZnh"
+uri = "file://bench-results/alt-1/overview-light-1440x900.png"
+type = "image"
+title = "Overview — Light 1440×900"
+description = "Development demo account screenshot of the Overview in light theme."
+logical_id = "37ef094b-4f8f-4e2a-aa8d-23aa386057c2"
+content_hash = "sha256:bc389f2dedecce87b699156db7753d30f6e943514aab3ac269cb7ef6974a452a"
+size = 129321
+mtime_ms = 1796881991125
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/37ef094b-4f8f-4e2a-aa8d-23aa386057c2/05e83be7-1b83-4f30-8246-c2c7a6914a42"
+storage_version_token = "1796882732119749"
+content_type = "image/png"
+
+[[outputs]]
+id = "AH18xiwplTJ-NbeUn5b1a"
+uri = "file://bench-results/alt-1/overview-dark-1440x900.png"
+type = "image"
+title = "Overview — Dark 1440×900"
+description = "Development demo account screenshot of the Overview in dark theme."
+logical_id = "b865cae2-2250-47e6-b86f-bc27361cd058"
+content_hash = "sha256:28634c7bc49217aa8b80d53ded96b665b4670b5b0e4fabfe616ca68c4354ab57"
+size = 129908
+mtime_ms = 1796881993041
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/b865cae2-2250-47e6-b86f-bc27361cd058/012c4ebf-9496-450f-b4c1-cf11c1cb9b0b"
+storage_version_token = "1796882733471537"
+content_type = "image/png"
+
+[[outputs]]
+id = "wTEcuEnQpFtiam8ZS3PlO"
+uri = "file://bench-results/alt-1/schedule-light-1440x900.png"
+type = "image"
+title = "Schedule — Light 1440×900"
+description = "Development demo account screenshot of a project's Schedule in light theme."
+logical_id = "f3d57c29-73ee-4ad8-9afa-61de80b3946d"
+content_hash = "sha256:2d6df6631631676bcf9ffc51175c8ec9babe87b73929ecd2de654bd446d8cc22"
+size = 171117
+mtime_ms = 1796881998065
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/f3d57c29-73ee-4ad8-9afa-61de80b3946d/8a687540-80d4-47f6-84c6-e5edddd6c180"
+storage_version_token = "1796882734828430"
+content_type = "image/png"
+
+[[outputs]]
+id = "C-8FLkFZ968KYklwLib5p"
+uri = "file://bench-results/alt-1/schedule-dark-1440x900.png"
+type = "image"
+title = "Schedule — Dark 1440×900"
+description = "Development demo account screenshot of a project's Schedule in dark theme."
+logical_id = "a2afe717-548f-4c23-ba9c-3330961e82f4"
+content_hash = "sha256:b7bcf3767710d2c6a9ca561cd5571f6615f6ad7636a7508932a103800d9278b1"
+size = 171122
+mtime_ms = 1796881994933
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/a2afe717-548f-4c23-ba9c-3330961e82f4/202976a8-898f-4c47-93a1-c3b8adde36d1"
+storage_version_token = "1796882736216666"
+content_type = "image/png"
+
+[[outputs]]
+id = "xWCBOv43FPasIuiS3sPWC"
+uri = "file://bench-results/alt-1/signin-light-1440x900.png"
+type = "image"
+title = "Sign in — Light 1440×900"
+description = "Development sign-in page screenshot in light theme."
+logical_id = "0726f155-016a-452d-b10b-989a05b41f29"
+content_hash = "sha256:076c4f8455050617d2f42649de0f0c67a1d687c04276a17c6c882b2d9096291b"
+size = 214899
+mtime_ms = 1796881988529
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/0726f155-016a-452d-b10b-989a05b41f29/ad47fa7b-013f-488a-ac27-2e96b6bef533"
+storage_version_token = "1796882737531977"
+content_type = "image/png"
+
+[[outputs]]
+id = "Qfm6hzCgaeWqUEVz_9b4r"
+uri = "file://bench-results/alt-1/signin-dark-1440x900.png"
+type = "image"
+title = "Sign in — Dark 1440×900"
+description = "Development sign-in page screenshot in dark theme."
+logical_id = "76ef6ba9-a02e-483a-914d-09d34952dcae"
+content_hash = "sha256:b20331da93817fcbb24956729c9668dc7f200b09a2bd7aa5719de960d19bf65b"
+size = 220614
+mtime_ms = 1796881989021
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/76ef6ba9-a02e-483a-914d-09d34952dcae/245fdbba-660c-4254-8026-0c42cefac28b"
+storage_version_token = "1796882738879321"
+content_type = "image/png"
+
+[[outputs]]
+id = "bs5VYvUrcaHyzSc5XWnLB"
+uri = "file://bench-results/alt-1/overview-ar-dark-390x844.png"
+type = "image"
+title = "Overview Arabic — Dark 390×844"
+description = "Development demo account screenshot of the Overview in Arabic, dark theme, mobile width."
+logical_id = "91706bea-fbfa-4848-bfdc-19f7b92c0b49"
+content_hash = "sha256:c3567231e95db41cfcfd31b87d58dcb8ac7398c6330d54ac9bd7a29b1e9c90f5"
+size = 44852
+mtime_ms = 1796882053058
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:2d70e18a-a4c1-496c-b192-1fb8c844f256/91706bea-fbfa-4848-bfdc-19f7b92c0b49/6c79228c-1b6e-4966-9b26-4cd5d59799cb"
+storage_version_token = "1796882740247177"
+content_type = "image/png"
