@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="shell.css">
 <script src="boot.js"></script>
 <script type="application/ld+json">
@@ -78,14 +78,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
-    <symbol id="i-gantt" viewBox="0 0 24 24"><path d="M3 3v18M7 6h8M10 12h10M7 18h7"/></symbol>
-    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
-    <symbol id="i-radar" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12 19 5"/></symbol>
-    <symbol id="i-dash" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></symbol>
-    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.8 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/></symbol>
-    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-lang" viewBox="0 0 24 24"><path d="M3 5h12M9 3v2M5 5c1 5 4 8 8 9M13 5c-1 5-4 8-8 9M12 21l5-11 5 11M13.5 18h7"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
@@ -95,25 +89,16 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
-    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
-    <symbol id="i-brief" viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
-    <symbol id="i-land" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7z"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
     <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16"/></symbol>
     <symbol id="i-slides" viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></symbol>
     <symbol id="i-xml" viewBox="0 0 24 24"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6M3 13a9 9 0 1 0 3-7"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
-    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
     <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 7l9 6 9-6"/></symbol>
     <symbol id="i-agent" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="i-kanban" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 4v16M15 4v16"/></symbol>
   </defs>
 </svg>
 
@@ -122,8 +107,8 @@
     <a class="brand" href="#top" aria-label="Project Manager AI home"><img src="brand/mark.svg" alt="" width="34" height="34"><span>Project Manager <b>AI</b></span></a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="#features">What's new</a>
       <a href="#ai">AI agents</a>
+      <a href="#work">Reports</a>
       <a href="#roles">Roles</a>
       <a href="#faq">FAQ</a>
       <a class="btn only-m" href="login.html">Sign in</a>
@@ -141,172 +126,78 @@
 </header>
 
 <main>
-<!-- STORY -->
-<section class="ls-story" id="how" aria-labelledby="h1">
-  <div class="ls-stage" id="lsStage">
-    <div class="ls-blob" id="lsB1" aria-hidden="true"></div><div class="ls-blob" id="lsB2" aria-hidden="true"></div>
-    <div class="ls-shape" id="lsS1" aria-hidden="true"></div><div class="ls-shape" id="lsS2" aria-hidden="true"></div><div class="ls-shape" id="lsS3" aria-hidden="true"></div>
-    <div class="ls-frame" id="lsFrame" aria-hidden="true"><div class="ls-bar"><i></i><i></i><i></i></div><div class="ls-shots" id="lsShots"></div></div>
-    <div id="lsSats" aria-hidden="true"></div>
-    <div class="ls-ch" data-img="hero" data-acc="36,87,214">
-      <span class="ls-k"><span>AI project management software</span></span>
-      <h1 id="h1">Your contract, turned into a live plan.</h1>
-      <p>Built for project managers. Upload the contract, review what the AI found, then plan, decide and delegate with AI inside your projects.</p>
-      <div class="ls-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><button class="btn lg" type="button" data-go="1">See how it works</button></div>
+<!-- THE FLIGHT: one task, then the schedule, the portfolio and the organization -->
+<section class="hz-flight" id="how" aria-labelledby="h1">
+  <div class="hz-grid" id="hzGrid" aria-hidden="true"></div>
+  <div class="wrap hz-intro">
+    <h1 id="h1"><span>See one task.</span> <span class="hz-acc">See the whole PMO.</span></h1>
+    <p>Project Manager AI reads your contract, builds the plan and keeps every level of your work in one place, from a single task to every program in your organization.</p>
+    <div class="hz-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><button class="btn lg" type="button" data-hz-go="0">See how it works</button></div>
+    <p class="hz-note">15 day free trial. No card needed.</p>
+    <div class="hz-cue" aria-hidden="true"><span>Scroll to rise</span><i></i></div>
+  </div>
+  <div class="wrap hz-levels" id="hzLevels">
+    <div class="hz-stage">
+      <div class="hz-meter" aria-hidden="true"><i id="hzMeter"></i></div>
+      <div class="hz-caps" id="hzCaps">
+        <div class="hz-lv"><div class="hz-cap"><span class="hz-badge"><b>1</b><span>Task</span></span><h2>It starts with one task.</h2><p>Design is 45% done, has an owner, and is linked to the discovery work before it.</p></div></div>
+        <div class="hz-lv"><div class="hz-cap"><span class="hz-badge"><b>2</b><span>Project</span></span><h2>Inside a live schedule.</h2><p>Linked tasks move together, the baseline stays and the critical path stays in view.</p></div></div>
+        <div class="hz-lv"><div class="hz-cap"><span class="hz-badge"><b>3</b><span>Portfolio</span></span><h2>Inside your portfolio.</h2><p>Late tasks, payments to chase and high risks across every project you run, on one screen.</p></div></div>
+        <div class="hz-lv"><div class="hz-cap"><span class="hz-badge"><b>4</b><span>Organization</span></span><h2>Inside the whole PMO.</h2><p>Programs, projects, people and what needs attention, for the directors who own them all.</p></div></div>
+      </div>
+      <div class="hz-world" id="hzWorld" aria-hidden="true">
+        <div class="hz-view hz-task"><div class="hz-card" data-tilt><p class="crumb">Smart Portal Rollout · Plan and Design</p><h3>Design</h3><dl><div><dt>Owner</dt><dd>Yousef Nasser</dd></div><div><dt>Start</dt><dd>2026-11-30</dd></div><div><dt>Finish</dt><dd>2027-01-07</dd></div></dl><div class="hz-bar"><i></i></div><p class="hz-link"><svg class="ico"><use href="#i-link"/></svg><span>Follows Discovery and Planning. 45% complete.</span></p></div></div>
+        <figure class="hz-view"><img data-shot="gantt" width="1300" height="812" alt="" decoding="async"></figure>
+        <figure class="hz-view"><img data-shot="hero" width="1300" height="812" alt="" decoding="async" loading="lazy"></figure>
+        <figure class="hz-view"><img data-shot="pmo" width="1300" height="812" alt="" decoding="async" loading="lazy"></figure>
+      </div>
+      <nav class="hz-rail" id="hzRail" aria-label="Jump to a level"><button type="button" class="on"><i></i><span>Task</span></button><button type="button"><i></i><span>Project</span></button><button type="button"><i></i><span>Portfolio</span></button><button type="button"><i></i><span>Organization</span></button></nav>
     </div>
-    <div class="ls-ch" data-img="review" data-acc="124,58,237">
-      <span class="ls-k"><i>01</i><span>Read</span></span>
-      <h2>Drop in the contract. Get the project.</h2>
-      <p>Dates, deliverables, payments and risks arrive ready to confirm.</p>
-    </div>
-    <div class="ls-ch" data-img="gantt" data-acc="14,165,233">
-      <span class="ls-k"><i>02</i><span>Plan</span></span>
-      <h2>A schedule you can drag.</h2>
-      <p>Linked tasks move together and the critical path stays in view.</p>
-    </div>
-    <div class="ls-ch" data-img="inbox" data-acc="16,185,129">
-      <span class="ls-k"><i>03</i><span>Update</span></span>
-      <h2>Status arrives as suggestions.</h2>
-      <p>Teams, Outlook and Jira messages become changes you apply with one click.</p>
-    </div>
-    <div class="ls-ch" data-img="meeting" data-acc="236,72,153">
-      <span class="ls-k"><i>04</i><span>Capture</span><span class="ls-new">New</span></span>
-      <h2>Record the meeting. Keep the minutes.</h2>
-      <p>A transcript per speaker, editable minutes, and actions that can go to your log and schedule.</p>
-    </div>
-    <div class="ls-ch" data-img="thinking" data-acc="99,102,241">
-      <span class="ls-k"><i>05</i><span>Think</span><span class="ls-new">New</span></span>
-      <h2>Think it through with AI.</h2>
-      <p>Ask in plain words. The Thinking Area reads your projects and prepares changes on a card. Nothing changes until you press Apply.</p>
-    </div>
-    <div class="ls-ch" data-img="agents" data-acc="168,85,247">
-      <span class="ls-k"><i>06</i><span>Delegate</span><span class="ls-new">New</span></span>
-      <h2>Put AI agents to work.</h2>
-      <p>Pick a starter agent or build your own. Rules and a permission matrix decide what each one may change.</p>
-    </div>
-    <div class="ls-ch" data-img="notifications" data-acc="245,158,11">
-      <span class="ls-k"><i>07</i><span>Watch</span><span class="ls-new">New</span></span>
-      <h2>Risks, late tasks and payments in one radar.</h2>
-      <p>Your notification inbox flags what slipped before the client does.</p>
-    </div>
-    <div class="ls-ch" data-img="reports" data-acc="20,184,166">
-      <span class="ls-k"><i>08</i><span>Report</span></span>
-      <h2>Send the report, not the spreadsheet.</h2>
-      <p>Word, Excel and PowerPoint, with your own template and logo.</p>
-    </div>
-    <div class="ls-ch" data-img="closure" data-acc="34,170,94">
-      <span class="ls-k"><i>09</i><span>Close</span><span class="ls-new">New</span></span>
-      <h2>Close with lessons learned.</h2>
-      <p>A closure checklist, a lessons learned report and a certificate of completion.</p>
-    </div>
-    <div class="ls-ch" data-img="pmo" data-acc="249,115,22">
-      <span class="ls-k"><i>10</i><span>Scale</span><span class="ls-new">New</span></span>
-      <h2>Grow from one project manager to the whole PMO.</h2>
-      <p>Add Program Managers, PMO Directors and an Organization Administrator. Each role sees the right level of data.</p>
-    </div>
-    <div class="ls-ch center" data-img="hero" data-acc="36,87,214">
-      <span class="ls-k"><span>Your workspace</span></span>
-      <h2>One place for every project.</h2>
-      <p>15 day free trial. No card needed.</p>
-      <div class="ls-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a></div>
-    </div>
-    <div class="ls-rail" id="lsRail" role="group" aria-label="Story chapters"><button type="button" data-i="0" aria-label="Intro"></button><button type="button" data-i="1" aria-label="Read"></button><button type="button" data-i="2" aria-label="Plan"></button><button type="button" data-i="3" aria-label="Update"></button><button type="button" data-i="4" aria-label="Capture"></button><button type="button" data-i="5" aria-label="Think"></button><button type="button" data-i="6" aria-label="Delegate"></button><button type="button" data-i="7" aria-label="Watch"></button><button type="button" data-i="8" aria-label="Report"></button><button type="button" data-i="9" aria-label="Close"></button><button type="button" data-i="10" aria-label="Scale"></button><button type="button" data-i="11" aria-label="Workspace"></button><span class="ls-lbls" aria-hidden="true"><span>Intro</span><span>Read</span><span>Plan</span><span>Update</span><span>Capture</span><span>Think</span><span>Delegate</span><span>Watch</span><span>Report</span><span>Close</span><span>Scale</span><span>Workspace</span></span></div>
-    <div class="ls-hint" id="lsHint">Scroll to explore</div>
   </div>
 </section>
 
-<!-- WHAT IS NEW -->
-<section class="section" id="features" aria-labelledby="new-h">
+<!-- WHAT WATCHES EACH LEVEL -->
+<section class="section hz-alt" id="watch" aria-labelledby="wa-h">
   <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">What's new</span><h2 id="new-h">Fresh in this release</h2><p class="lead">The newest parts of the product, all built into the same workspace.</p></div>
-    <div class="grid4">
-      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-spark"/></svg></span><h3>Thinking Area</h3><p>Ask, plan and draft with AI. Apply each change from a card.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-agent"/></svg></span><h3>AI agents</h3><p>Starter agents, your own agents and a permission matrix.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-mic"/></svg></span><h3>Meeting capture</h3><p>Live transcript per speaker and editable minutes.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-inbox"/></svg></span><h3>Notification inbox</h3><p>Late tasks and payments with quick actions.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-land"/></svg></span><h3>Organization levels</h3><p>Portfolios, programs and projects with drill down.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-users"/></svg></span><h3>New user types</h3><p>Program Manager, PMO Director, Organization Administrator and Viewer.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-dash"/></svg></span><h3>Widget marketplace</h3><p>Add, build and rate dashboard widgets.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-flag"/></svg></span><h3>Project closure</h3><p>A lessons learned report and a certificate of completion.</p></article>
+    <div class="hz-head rv"><h2 id="wa-h">Something is watching every level.</h2><p>Risks, late work and decisions that wait for you surface on their own, so nothing slips before the client notices.</p></div>
+    <div class="hz-watch">
+      <figure class="rv" data-rv="b"><div class="hz-tilt" data-tilt><img data-shot="risk" alt="Risk radar with high, medium and low counts" loading="lazy" decoding="async"></div><figcaption><b>Risk radar</b><span>Probability and impact, with exposure by dimension.</span></figcaption></figure>
+      <figure class="rv" data-rv="b" style="--i:1"><div class="hz-tilt" data-tilt><img data-shot="s_today" alt="Today strip with late tasks, payments to chase, high risks and items waiting for you" loading="lazy" decoding="async"></div><figcaption><b>Today</b><span>Late tasks, payments to chase, high risks and what waits for you.</span></figcaption></figure>
+      <figure class="rv" data-rv="b" style="--i:2"><div class="hz-tilt" data-tilt><img data-shot="s_perm" alt="Agent permission matrix with Never, Ask me first and Act and tell me" loading="lazy" decoding="async"></div><figcaption><b>Agents under your rules</b><span>Never, Ask me first, or Act and tell me, for each kind of change.</span></figcaption></figure>
     </div>
-    <div class="ls-chips rv" data-rv="b"><span>Your own templates</span><span>Trends over time</span><span>Light and dark themes</span><span>English and Arabic</span></div>
   </div>
 </section>
 
 <!-- AI: THINKING AREA AND AGENTS -->
 <section class="section" id="ai" aria-labelledby="ai-h">
   <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">AI that works with you</span><h2 id="ai-h">Think it through. Then delegate.</h2><p class="lead">The Thinking Area helps you decide. Agents do the repeat work. Both stay inside your projects and wait for your approval.</p></div>
-    <div class="ai-duo">
-      <article class="ai-card rv" data-rv="l">
-        <div class="ai-shot"><img data-shot="thinking" alt="Thinking Area showing a card of proposed changes with an Apply button" loading="lazy" decoding="async"></div>
-        <div class="ai-head"><span class="tile"><svg class="ico lg"><use href="#i-spark"/></svg></span><div><h3>Thinking Area</h3><p class="ai-lead">A chat that knows your projects and prepares changes you approve.</p></div></div>
-        <ul class="ai-list">
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Ask about one project or all of them at once.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Plan a schedule, reduce risk or cover requirements from one prompt.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Every proposal arrives on a card. Apply it, edit it or cancel it.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Draft reports, widgets and saved layouts from the same chat.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>It stays in your projects. No code and no unrelated chat.</span></li>
-        </ul>
-      </article>
-      <article class="ai-card rv" data-rv="l" style="--i:1">
-        <div class="ai-shot"><img data-shot="agents" alt="Agents page with built in agents and your own agents" loading="lazy" decoding="async"></div>
-        <div class="ai-head"><span class="tile v"><svg class="ico lg"><use href="#i-agent"/></svg></span><div><h3>Agents</h3><p class="ai-lead">Helpers that do the repeat work under your rules.</p></div></div>
-        <ul class="ai-list">
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Built in agents for the Thinking Area, documents, meetings and the Watcher.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Start from a starter agent for late tasks, risks or project closeout.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Build your own agent and share it through the marketplace.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>A permission matrix sets Never, Ask me first or Act and tell me for each kind of change.</span></li>
-          <li><svg class="ico sm"><use href="#i-check"/></svg><span>Agents read only the projects you can open. Applied changes can be undone, and one switch stops them all.</span></li>
-        </ul>
-      </article>
+    <div class="hz-head rv"><h2 id="ai-h">Think it through. Then delegate.</h2><p>The Thinking Area helps you decide. Agents do the repeat work. Both stay inside your projects and wait for your approval.</p></div>
+    <div class="hz-duo">
+      <div class="rv"><h3>Thinking Area</h3><p>A chat that knows your projects and prepares changes you approve.</p>
+        <ul class="hz-checks"><li><svg class="ico"><use href="#i-check"/></svg><span>Ask about one project or all of them at once.</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Plan a schedule, reduce risk or cover requirements from one prompt.</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Every proposal arrives on a card. Apply it, edit it or cancel it.</span></li></ul></div>
+      <div class="hz-depth" data-depth=".1"><figure class="hz-view" data-tilt><img data-shot="thinking" alt="Thinking Area showing a card of proposed changes with an Apply button" loading="lazy" decoding="async"></figure><span class="hz-chip e"><svg class="ico"><use href="#i-spark"/></svg><span>Nothing changes until you press Apply</span></span></div>
+    </div>
+    <div class="hz-duo flip">
+      <div class="rv"><h3>Agents</h3><p>Helpers that do the repeat work under your rules.</p>
+        <ul class="hz-checks"><li><svg class="ico"><use href="#i-check"/></svg><span>Start from a starter agent for late tasks, risks or project closeout.</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Build your own agent and share it through the marketplace.</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Agents read only the projects you can open. Applied changes can be undone, and one switch stops them all.</span></li></ul></div>
+      <div class="hz-depth" data-depth=".1"><figure class="hz-view" data-tilt><img data-shot="agents" alt="Agents page with built in agents and your own agents" loading="lazy" decoding="async"></figure><span class="hz-chip s"><svg class="ico"><use href="#i-agent"/></svg><span>A permission matrix for each agent</span></span></div>
     </div>
   </div>
 </section>
 
-<!-- ROLES -->
-<section class="section band" id="roles" aria-labelledby="roles-h">
+<!-- MEETINGS AND REPORTS -->
+<section class="section hz-alt" id="work" aria-labelledby="wk-h">
   <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">Teams and PMOs</span><h2 id="roles-h">One platform for every role</h2><p class="lead">Start alone as a project manager. Add your organization when you are ready. Every role sees the level of data that fits its job.</p></div>
-    <ol class="ls-levels rv" data-rv="b" aria-label="Organization levels"><li>Organization</li><li>Portfolio</li><li>Program</li><li>Project</li></ol>
-    <div class="grid3">
-      <article class="card feat rv" data-rv="z" style="--i:0"><span class="tile "><svg class="ico lg"><use href="#i-brief"/></svg></span><h3>Project Manager</h3><p>Runs the project with full control of the schedule, risks, payments and reports. Works alone or inside programs.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-layers"/></svg></span><h3>Program Manager</h3><p>Follows every project in their programs with rolled up health and late items. Reads project content without editing it.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:2"><span class="tile g"><svg class="ico lg"><use href="#i-land"/></svg></span><h3>PMO Director</h3><p>Owns all projects and programs. Creates programs, assigns project managers and drills down into any project.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:3"><span class="tile w"><svg class="ico lg"><use href="#i-users"/></svg></span><h3>Organization Administrator</h3><p>Sets up people, roles, plans and governance for the organization.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:4"><span class="tile "><svg class="ico lg"><use href="#i-check"/></svg></span><h3>Viewer</h3><p>Reads dashboards and projects without changing anything. Uses no seat.</p></article>
-      <article class="card feat rv" data-rv="z" style="--i:5"><span class="tile v"><svg class="ico lg"><use href="#i-lock"/></svg></span><h3>Auditor</h3><p>Reviews the audit trail with read only access.</p></article>
+    <div class="hz-head rv"><h2 id="wk-h">The work between the levels.</h2><p>Meetings and messages feed the project. Reports carry it up to the client and the PMO.</p></div>
+    <div class="hz-duo">
+      <div class="rv"><h3>Record the meeting. Keep the minutes.</h3><p>A transcript per speaker and editable minutes. You choose which actions, decisions and risks go to the project.</p>
+        <ul class="hz-checks"><li><svg class="ico"><use href="#i-check"/></svg><span>Record live or paste a transcript</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Teams, Outlook and Jira messages become changes you apply with one click.</span></li></ul></div>
+      <div class="hz-depth" data-depth=".1"><figure class="hz-view" data-tilt><img data-shot="meeting" alt="Meeting capture with a transcript per speaker and minutes" loading="lazy" decoding="async"></figure><span class="hz-chip e"><svg class="ico"><use href="#i-mic"/></svg><span>Transcript per speaker</span></span></div>
     </div>
-    <figure class="roles-shot rv" data-rv="b"><img data-shot="pmo" alt="Organization overview with programs, projects, people and items that need attention" loading="lazy" decoding="async"><figcaption class="ls-cap">The organization overview shows programs, projects, people and what needs attention.</figcaption></figure>
-  </div>
-</section>
-
-<!-- BEFORE AND AFTER -->
-<section class="section" id="shift" aria-labelledby="cmp-h">
-  <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">Your week as a project manager</span><h2 id="cmp-h">Less typing. More steering.</h2><p class="lead">Seven jobs that fill a project manager's week, with fewer steps and you still in charge.</p></div>
-    <table class="ls-cmp rv" data-rv="b"><thead><tr><th scope="col">Job</th><th scope="col">Before</th><th scope="col">With Project Manager AI</th></tr></thead><tbody>
-      <tr><th scope="row">Contract intake</th><td class="was">Retype the contract into a sheet</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Upload and confirm</td></tr>
-      <tr><th scope="row">Status</th><td class="was">Chase status by email</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Apply suggestions</td></tr>
-      <tr><th scope="row">Reporting</th><td class="was">Build the weekly report by hand</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Download Word, Excel or PowerPoint</td></tr>
-      <tr><th scope="row">Recovery plans</th><td class="was">Think through a recovery plan alone</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Ask the Thinking Area and apply the card</td></tr>
-      <tr><th scope="row">Routine checks</th><td class="was">Repeat the same checks every week</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Let an agent run them under your rules</td></tr>
-      <tr><th scope="row">Portfolio view</th><td class="was">Ask each manager for their numbers</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Open the organization overview</td></tr>
-      <tr><th scope="row">Closure</th><td class="was">Lose the lessons at the end</td><td class="now"><svg class="ico sm"><use href="#i-check"/></svg>Close with a report and a certificate</td></tr>
-    </tbody></table>
-    <div class="ls-row rv" data-rv="b"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><span class="ls-note">15 day free trial. No card needed.</span></div>
-  </div>
-</section>
-
-<section class="section band" id="reports" aria-labelledby="rep-h">
-  <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">Reports and exports</span><h2 id="rep-h">Send the report, not the spreadsheet</h2><p class="lead">Progress reports built from live data and compared with your baseline.</p></div>
-    <div class="fmt-grid">
-      <article class="card fmt rv" data-rv="z" style="--i:0"><span class="tile"><svg class="ico lg"><use href="#i-doc"/></svg></span><span class="ext">.docx</span><h3>Word documents</h3><p>Progress reports ready to send.</p></article>
-      <article class="card fmt rv" data-rv="z" style="--i:1"><span class="tile v"><svg class="ico lg"><use href="#i-table"/></svg></span><span class="ext">.xlsx</span><h3>Excel workbooks</h3><p>Schedules and registers.</p></article>
-      <article class="card fmt rv" data-rv="z" style="--i:2"><span class="tile"><svg class="ico lg"><use href="#i-slides"/></svg></span><span class="ext">.pptx</span><h3>PowerPoint decks</h3><p>Status decks for steering meetings.</p></article>
-      <article class="card fmt rv" data-rv="z" style="--i:3"><span class="tile v"><svg class="ico lg"><use href="#i-xml"/></svg></span><span class="ext">.xml</span><h3>Microsoft Project</h3><p>Import and export.</p></article>
-      <article class="card fmt rv" data-rv="z" style="--i:4"><span class="tile"><svg class="ico lg"><use href="#i-down"/></svg></span><span class="ext">.csv</span><h3>Dashboard data</h3><p>Widget data.</p></article>
+    <div class="hz-duo flip">
+      <div class="rv"><h3>Send the report, not the spreadsheet.</h3><p>Progress reports built from live data and compared with your baseline, in your own template and logo.</p>
+        <div class="hz-fmts"><span><svg class="ico"><use href="#i-doc"/></svg>Word</span><span><svg class="ico"><use href="#i-table"/></svg>Excel</span><span><svg class="ico"><use href="#i-slides"/></svg>PowerPoint</span><span><svg class="ico"><use href="#i-xml"/></svg>Microsoft Project</span></div></div>
+      <div class="hz-depth" data-depth=".1"><figure class="hz-view" data-tilt><img data-shot="reports" alt="Reports page with Word, Excel and PowerPoint outputs" loading="lazy" decoding="async"></figure><span class="hz-chip s"><svg class="ico"><use href="#i-spark"/></svg><span>Built from live data</span></span></div>
     </div>
     <div class="tools rv" data-rv="b" aria-label="Connected tools">
       <span class="tool"><svg class="ico"><use href="#i-msg"/></svg>Microsoft Teams</span>
@@ -318,10 +209,24 @@
   </div>
 </section>
 
-<!-- FAQ -->
-<section class="section" id="faq" aria-labelledby="faq-h">
+<!-- ROLES -->
+<section class="section" id="roles" aria-labelledby="ro-h">
   <div class="wrap">
-    <div class="section-head rv" data-p="-0.04"><span class="eyebrow">FAQ</span><h2 id="faq-h">Questions about this project management tool</h2></div>
+    <div class="hz-head rv"><h2 id="ro-h">Each role works at its own level.</h2><p>Start alone as a project manager. Add your organization when you are ready. Every role sees the level of data that fits its job.</p></div>
+    <div class="hz-tabs" role="tablist" aria-label="Roles">
+      <button type="button" class="hz-tab" role="tab" id="hzTab0" aria-controls="hzPanel" aria-selected="true"><b>Project Manager</b><small>Task and project</small><span>Full control of the schedule, risks, payments and reports.</span></button>
+      <button type="button" class="hz-tab" role="tab" id="hzTab1" aria-controls="hzPanel" aria-selected="false" tabindex="-1"><b>Program Manager</b><small>Program</small><span>Rolled up health and late items for every project in their programs.</span></button>
+      <button type="button" class="hz-tab" role="tab" id="hzTab2" aria-controls="hzPanel" aria-selected="false" tabindex="-1"><b>PMO Director</b><small>Organization</small><span>Creates programs, assigns project managers and drills into any project.</span></button>
+      <button type="button" class="hz-tab" role="tab" id="hzTab3" aria-controls="hzPanel" aria-selected="false" tabindex="-1"><b>Administrator, Viewer, Auditor</b><small>Governance</small><span>Set up people and plans, read without changing, or review the audit trail.</span></button>
+    </div>
+    <div class="hz-panel" id="hzPanel" role="tabpanel" aria-labelledby="hzTab0" tabindex="0"></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section hz-alt" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="hz-head rv"><h2 id="faq-h">Questions about this project management tool</h2></div>
     <div class="faq">
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>What is Project Manager AI?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>Project Manager AI is a project management tool that reads your project documents, proposes the project data and schedule, and keeps the plan current from the tools your team already uses.</p></div></div></div>
       <div class="q rv" data-rv="l"><button type="button" aria-expanded="false"><span>How does the AI read my project documents?</span><svg class="ico"><use href="#i-plus"/></svg></button><div class="a"><div><p>You upload a proposal, contract or purchase order in PDF, Word, Excel or text. The AI extracts dates, value, deliverables, requirements, risks and payment milestones. Nothing becomes final until you confirm it.</p></div></div></div>
@@ -338,15 +243,13 @@
   </div>
 </section>
 
-<!-- CTA -->
-<section class="section" aria-labelledby="cta-h">
-  <div class="wrap">
-    <div class="cta rv">
-      <span class="sh a" data-p="0.15" aria-hidden="true"></span><span class="sh b" data-p="-0.12" aria-hidden="true"></span><span class="sh c" data-p="0.22" aria-hidden="true"></span>
-      <h2 id="cta-h">Create your first project and see the platform work for you</h2>
-      <p>Upload a contract or start a blank project. 15 day free trial. No card needed.</p>
-      <div class="cta-row"><a class="btn white lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><a class="btn outline-w lg" href="login.html">Sign in</a></div>
-    </div>
+<!-- CLOSING CALL TO ACTION -->
+<section class="hz-end" id="start" aria-labelledby="cta-h">
+  <div class="hz-grid" aria-hidden="true"></div>
+  <div class="wrap rv">
+    <h2 id="cta-h">Start with one project. Grow to the whole PMO.</h2>
+    <p>Upload a contract or start a blank project. 15 day free trial. No card needed.</p>
+    <div class="hz-row"><a class="btn primary lg" href="login.html#create">Start free trial <svg class="ico sm"><use href="#i-arrow"/></svg></a><button class="btn lg" type="button" data-hz-go="0"><svg class="ico sm"><use href="#i-down"/></svg>Fly back to the task</button></div>
   </div>
 </section>
 </main>
@@ -355,7 +258,7 @@
   <div class="wrap">
     <div class="foot">
       <a class="brand" href="#top"><img src="brand/mark.svg" alt="" width="34" height="34"><span>Project Manager <b>AI</b></span></a>
-      <nav aria-label="Footer"><a href="#how">How it works</a><a href="#features">What's new</a><a href="#ai">AI agents</a><a href="#roles">Roles</a><a href="#reports">Reports</a><a href="#faq">FAQ</a><a href="login.html">Sign in</a></nav>
+      <nav aria-label="Footer"><a href="#how">How it works</a><a href="#ai">AI agents</a><a href="#roles">Roles</a><a href="#work">Reports</a><a href="#faq">FAQ</a><a href="login.html">Sign in</a></nav>
     </div>
     <div class="legal"><span>&copy; 2026 Project Manager AI</span><span>Screens on this page show sample project data.</span></div>
   </div>
@@ -370,6 +273,6 @@
 <script src="site.js"></script>
 <script src="lang.js"></script>
 <script src="shots.js"></script>
-<script src="landing.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
